@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FOCO panel web</title>
+<meta name="claude:search" content="Panel web de FOCO, una caja conectada que guarda el celular durante un tiempo elegido. Desde acá se inicia una sesión, se ve un modelo 3D de la caja con la tapa abierta o cerrada, la cuenta regresiva y la traba, se extiende o se desbloquea, y se consultan historial, estadísticas, metas y ajustes. Estética brutalista en negro, blanco y rojo con tipografía de puntos, con modo oscuro y claro. Prototipo con caja simulada, temporizador de foco tipo pomodoro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@500..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: una sola columna tipo instrumento (reloj de puntos arriba, plano vivo de la caja, acción principal al alcance del pulgar);
+   en escritorio se abre en dos columnas. Mundo único en negro: es la pantalla OLED de la caja llevada a la web. */
+:root{
+  color-scheme:dark;
+  --fondo:#000; --panel:#0c0c0c; --linea:#2b2b2b; --gris:#8d8d8d; --tenue:#5a5a5a; --tinta:#fff; --rojo:#D71921;
+  --puntos:"Doto","Space Mono",ui-monospace,monospace; --mono:"Space Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--fondo);color:var(--tinta);font:400 14px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--tinta);outline-offset:3px}
+:root[data-tema="claro"]{color-scheme:light;--fondo:#f2f2f2;--panel:#fff;--linea:#cdcdcd;--gris:#555;--tenue:#9c9c9c;--tinta:#000}
+.rot{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gris)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:1080px;margin:0 auto;padding:0 20px 96px;min-height:100%}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--linea)}
+.marca{font:900 30px/1 var(--puntos);letter-spacing:.04em;display:flex;align-items:baseline;gap:6px}
+.marca i{width:9px;height:9px;border-radius:50%;background:var(--rojo);display:inline-block}
+.conex{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gris);text-align:right}
+.conex b{width:8px;height:8px;border-radius:50%;background:var(--tinta);flex:none}
+.conex.off b{background:transparent;border:1px solid var(--rojo)}
+.conex.off{color:var(--tinta)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--fondo);border-top:1px solid var(--linea);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;min-width:0;text-align:center;padding:16px 2px 14px;font-size:12px;letter-spacing:.03em;text-transform:uppercase;color:var(--gris);text-decoration:none;border-top:2px solid transparent;margin-top:-1px}
+nav a[aria-current]{color:var(--tinta);border-top-color:var(--rojo)}
+nav .lg{display:none}
+.aviso{display:none;border:1px solid var(--rojo);padding:12px 14px;margin-top:16px;font-size:13px}
+.aviso.on{display:block}
+.vista{display:none;padding-top:24px}
+.vista.on{display:block}
+h1{font:800 34px/1 var(--puntos);letter-spacing:.03em;margin-bottom:6px}
+.sub{color:var(--gris);font-size:13px;max-width:60ch;margin-bottom:24px}
+@media (min-width:860px){
+  .app{padding-bottom:48px}
+  nav{position:static;border:0;padding:0;gap:4px}
+  nav a{flex:none;padding:8px 12px;border-top:0;border-bottom:2px solid transparent;margin:0}
+  nav a[aria-current]{border-bottom-color:var(--rojo)}
+  nav .lg{display:inline} nav .sm{display:none}
+  header{flex-wrap:wrap}
+}
+</style>
+<div class="app">
+<header>
+  <div class="marca" aria-label="FOCO">FOCO<i></i></div>
+  <nav aria-label="Secciones">
+    <a href="#en-vivo">En vivo</a>
+    <a href="#historial">Historial</a>
+    <a href="#estadisticas"><span class="lg">Estadísticas</span><span class="sm">Datos</span></a>
+    <a href="#metas">Metas</a>
+    <a href="#ajustes">Ajustes</a>
+  </nav>
+  <div class="conex" id="conex"><b></b><span id="conexTxt">FOCO-01 conectada</span></div>
+</header>
+<div class="aviso" id="aviso" role="status">La caja está desconectada. Si hay una sesión, sigue corriendo en la caja y la tarjeta la libera igual. Los botones vuelven cuando se reconecte.</div>
+
+<!-- ============ EN VIVO ============ -->
+<style>
+.vivo{display:grid;gap:28px}
+.reloj{padding:0}
+.estado{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.estado .pt{width:8px;height:8px;border-radius:50%;border:1px solid var(--gris)}
+.estado.bloq .pt{background:var(--rojo);border-color:var(--rojo)}
+.estado.esp .pt,.estado.cer .pt{background:var(--tinta);border-color:var(--tinta);animation:parp 1s steps(2) infinite}
+@keyframes parp{50%{opacity:.2}}
+.tiempo{font:800 clamp(72px,24vw,148px)/.9 var(--puntos);letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiempo.txt{font-size:clamp(60px,19vw,120px)}
+.tiempo .dp{display:inline-block;width:.13em;height:.13em;background:currentColor;box-shadow:0 -.3em 0 currentColor;margin:0 .09em .13em}
+.barra{display:flex;gap:4px;margin:18px 0 12px}
+.barra span{flex:1;aspect-ratio:1;max-width:14px;border-radius:50%;background:var(--linea)}
+.barra span.on{background:var(--tinta)}
+.bloq ~ .barra span.on{background:var(--tinta)}
+.pie{color:var(--gris);font-size:13px;min-height:20px}
+.acciones{display:grid;gap:12px;margin-top:22px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chips.c5{grid-template-columns:repeat(5,1fr)}
+.chip{background:none;border:1px solid var(--linea);padding:12px 4px 10px;cursor:pointer;text-align:center;border-radius:2px}
+.chip strong{display:block;font:800 26px/1 var(--puntos)}
+.chip small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gris)}
+.chip[aria-pressed="true"]{border-color:var(--tinta);background:var(--tinta);color:var(--fondo)}
+.chip[aria-pressed="true"] small{color:var(--fondo)}
+.paso{display:flex;align-items:center;border:1px solid var(--linea);border-radius:2px}
+.paso button{background:none;border:0;width:52px;height:48px;font-size:20px;cursor:pointer}
+.paso output{flex:1;text-align:center;font:800 24px/1 var(--puntos)}
+.btn{display:block;width:100%;min-height:56px;padding:14px 18px;border:1px solid var(--tinta);background:var(--tinta);color:var(--fondo);font-weight:700;font-size:15px;cursor:pointer;border-radius:2px;text-align:center;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+.btn.sec{background:none;color:var(--tinta);border-color:var(--linea);font-weight:400;min-height:48px}
+.btn.sec:hover{border-color:var(--gris)}
+.btn.rojo{background:none;color:var(--tinta);border-color:var(--rojo)}
+.btn.rojo .llen{position:absolute;inset:0;background:var(--rojo);transform:scaleX(0);transform-origin:left}
+.btn.rojo span{position:relative}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nota{font-size:13px;color:var(--gris)}
+.lado{display:grid;gap:24px;align-content:start}
+.bloque{border-top:1px solid var(--linea);padding-top:14px}
+.bloque > .rot{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.princ{text-align:center;min-width:0}
+.modelo{height:clamp(150px,42vw,330px);margin:0 -8px}
+.modelo canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.modelo.sin{display:none}
+.est3{list-style:none;padding:0;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 18px}
+.est3 li{border:1px solid var(--linea);padding:4px 7px;white-space:nowrap;font-size:12px;color:var(--gris);border-radius:2px}
+.est3 b{color:var(--tinta);font-weight:400}
+.est3 li.r{border-color:var(--rojo)}
+.est3 li.r b{color:var(--rojo)}
+.princ .estado,.princ .barra{justify-content:center}
+.cusL{flex:1;display:flex;justify-content:center;align-items:baseline;gap:6px;color:var(--gris)}
+.cusL input{width:3.2ch;background:none;border:0;text-align:right;font:800 24px/1 var(--puntos);color:var(--tinta);appearance:textfield;-moz-appearance:textfield;padding:8px 0}
+.cusL input::-webkit-outer-spin-button,.cusL input::-webkit-inner-spin-button{appearance:none;margin:0}
+.btn.sec[aria-pressed="true"]{border-color:var(--tinta);background:var(--tinta);color:var(--fondo)}
+.vertodo{color:inherit;padding:16px 0 16px 16px;margin:-16px 0}
+.hoy .num{font:800 40px/1 var(--puntos)}
+.hoy .num small{font:400 13px var(--mono);color:var(--gris)}
+.ult{list-style:none;padding:0;display:grid}
+.ult li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--linea);font-size:13px}
+.ult time{color:var(--gris)}
+.sim{border:1px dashed var(--tenue);padding:14px;display:grid;gap:10px}
+.sim p{font-size:12px;color:var(--gris)}
+@media (min-width:860px){
+  .vivo{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px}
+  .tiempo{font-size:clamp(96px,12.5vw,156px)}
+  .tiempo.txt{font-size:clamp(84px,10vw,124px)}
+}
+</style>
+<section class="vista" id="v-en-vivo" aria-label="En vivo">
+ <div class="vivo">
+  <div class="princ">
+    <div class="modelo" id="modelo"><canvas id="c3d" role="img" aria-label="Modelo 3D de la caja en su estado actual. Arrastrá para girarlo."></canvas></div>
+    <ul class="est3"><li>Tapa <b id="dTapa">cerrada</b></li><li id="lTraba">Traba <b id="dTraba">libre</b></li><li>Celular <b id="dCel">afuera</b></li></ul>
+    <div class="reloj">
+      <div class="estado" id="estado"><span class="pt"></span><span class="rot" id="estadoTxt">Libre</span></div>
+      <div class="tiempo txt" id="tiempo" aria-live="off">Lista</div>
+      <div class="barra" id="barra" aria-hidden="true"></div>
+      <div class="pie" id="pie">Elegí cuánto tiempo querés estar sin el celular.</div>
+    </div>
+    <div class="acciones" id="acciones"></div>
+  </div>
+  <div class="lado">
+    <div class="bloque hoy">
+      <div class="rot"><span>Hoy</span><span id="hoyMeta"></span></div>
+      <div class="num"><span id="hoyMin">0</span> <small id="hoyDe"></small></div>
+      <div class="barra" id="hoyBarra" aria-hidden="true"></div>
+    </div>
+    <div class="bloque">
+      <div class="rot"><span>Últimos eventos</span><a href="#historial" class="vertodo">Ver todo</a></div>
+      <ul class="ult" id="ult"></ul>
+    </div>
+    <div class="sim">
+      <div class="rot">Caja simulada</div>
+      <p>Este prototipo todavía no habla con el ESP32. Estos botones hacen lo que haría la caja real.</p>
+      <div class="dos">
+        <button class="btn sec" id="simRfid">Pasar tarjeta</button>
+        <button class="btn sec" id="simRed">Desconectar</button>
+      </div>
+      <button class="btn sec" id="simSalto">Saltar a los últimos 10 s</button>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<style>
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;max-width:520px}
+.campo{display:grid;gap:6px}
+.campo select,.campo input[type=date],.campo input[type=text]{background:var(--fondo);border:1px solid var(--linea);padding:12px;border-radius:2px;min-height:48px;width:100%}
+.dia{margin-top:22px;padding-bottom:8px;border-bottom:1px solid var(--tinta)}
+.log{list-style:none;padding:0}
+.log li{display:grid;grid-template-columns:64px 112px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--linea);font-size:13px;align-items:baseline}
+.log time{color:var(--gris);font-variant-numeric:tabular-nums}
+.log .tp{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.log .tp.tarjeta{color:var(--rojo)}
+.vacio{padding:32px 0;color:var(--gris)}
+.ej{display:inline-block;border:1px dashed var(--tenue);color:var(--gris);font-size:12px;padding:3px 8px;margin-bottom:18px}
+@media (max-width:520px){.log li{grid-template-columns:52px 1fr}.log .dt{grid-column:2}}
+</style>
+<section class="vista" id="v-historial" aria-label="Historial">
+  <h1>Historial</h1>
+  <p class="sub">Todo lo que hizo la caja, con fecha y hora.</p>
+  <div class="ej" data-ej>Incluye datos de ejemplo</div>
+  <div class="filtros">
+    <label class="campo"><span class="rot">Tipo</span>
+      <select id="fTipo"><option value="">Todos</option><option value="inicio">Inicio</option><option value="bloqueo">Bloqueo</option><option value="desbloqueo">Desbloqueo</option><option value="fin">Fin</option><option value="tapa">Tapa</option><option value="tarjeta">Tarjeta</option><option value="extension">Extensión</option></select></label>
+    <label class="campo"><span class="rot">Fecha</span><input type="date" id="fFecha"></label>
+  </div>
+  <div id="logLista"></div>
+</section>
+
+<!-- ============ ESTADÍSTICAS ============ -->
+<style>
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);margin-bottom:32px}
+.cifras div{padding:16px 12px 14px 0}
+.cifras div + div{padding-left:12px;border-left:1px solid var(--linea)}
+.cifras strong{display:block;font:800 clamp(30px,9vw,52px)/1 var(--puntos);margin-top:6px}
+.graf{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;height:220px;align-items:end;margin:28px 0 8px;max-width:640px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;min-width:0}
+.col .v{font-size:12px;color:var(--gris)}
+.col .b{width:100%;max-width:44px;background-image:radial-gradient(circle,var(--tenue) 38%,transparent 42%);background-size:8px 8px;background-position:center bottom;min-height:2px}
+.col.ok .b{background-image:radial-gradient(circle,var(--tinta) 38%,transparent 42%)}
+.col .d{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gris)}
+.col.hoyc .d{color:var(--tinta)}
+.lmeta{position:absolute;left:0;right:0;border-top:1px dashed var(--rojo);pointer-events:none}
+.lmeta span{position:absolute;right:0;top:-19px;font-size:12px;color:var(--rojo)}
+.ley{font-size:12px;color:var(--gris);margin-bottom:36px}
+.reparto{display:flex;height:14px;gap:3px;max-width:640px;margin:12px 0}
+.reparto i{display:block;min-width:3px}
+.rl{list-style:none;padding:0;display:grid;gap:6px;font-size:13px;max-width:640px}
+.rl li{display:flex;justify-content:space-between;gap:12px}
+.rl b{display:inline-block;width:10px;height:10px;margin-right:8px}
+</style>
+<section class="vista" id="v-estadisticas" aria-label="Estadísticas">
+  <h1>Estadísticas</h1>
+  <p class="sub">Cuánto tiempo estuviste sin el celular y cómo terminaron tus sesiones.</p>
+  <div class="ej" data-ej>Incluye datos de ejemplo</div>
+  <div class="cifras">
+    <div><span class="rot">Racha</span><strong id="sRacha">0</strong><span class="nota">días con la meta</span></div>
+    <div><span class="rot">Completas</span><strong id="sPct">0%</strong><span class="nota">de las sesiones</span></div>
+    <div><span class="rot">Esta semana</span><strong id="sSem">0</strong><span class="nota">minutos</span></div>
+  </div>
+  <div class="rot">Minutos por día · últimos 7 días</div>
+  <div class="graf" id="graf"></div>
+  <p class="ley">Las columnas blancas son días con la meta cumplida.</p>
+  <div class="rot">Cómo terminaron</div>
+  <div class="reparto" id="reparto"></div>
+  <ul class="rl" id="repLista"></ul>
+</section>
+
+<!-- ============ METAS ============ -->
+<style>
+.meta{border-top:1px solid var(--linea);padding:18px 0 22px;display:grid;gap:12px;max-width:560px}
+.meta h2{font:700 15px var(--mono)}
+.meta .paso{max-width:280px}
+.meta .prog{font-size:13px;color:var(--gris)}
+.meta .prog b{color:var(--tinta);font-weight:400}
+.meta .barra{margin:0}
+</style>
+<section class="vista" id="v-metas" aria-label="Metas">
+  <h1>Metas</h1>
+  <p class="sub">Poné objetivos que puedas cumplir. Se guardan al tocarlos.</p>
+  <div class="meta">
+    <h2>Minutos de foco por día</h2>
+    <div class="paso"><button data-m="goal" data-d="-15" aria-label="Bajar 15 minutos">−</button><output id="mGoal">90</output><button data-m="goal" data-d="15" aria-label="Subir 15 minutos">+</button></div>
+    <div class="barra" id="mGoalB" aria-hidden="true"></div><div class="prog" id="mGoalP"></div>
+  </div>
+  <div class="meta">
+    <h2>Sesiones completas por semana</h2>
+    <div class="paso"><button data-m="weekSessions" data-d="-1" aria-label="Bajar una sesión">−</button><output id="mWs">10</output><button data-m="weekSessions" data-d="1" aria-label="Subir una sesión">+</button></div>
+    <div class="barra" id="mWsB" aria-hidden="true"></div><div class="prog" id="mWsP"></div>
+  </div>
+  <div class="meta">
+    <h2>Días por semana con la meta cumplida</h2>
+    <div class="paso"><button data-m="weekDays" data-d="-1" aria-label="Bajar un día">−</button><output id="mWd">5</output><button data-m="weekDays" data-d="1" aria-label="Subir un día">+</button></div>
+    <div class="barra" id="mWdB" aria-hidden="true"></div><div class="prog" id="mWdP"></div>
+  </div>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<style>
+.aj{border-top:1px solid var(--linea);padding:18px 0 22px;display:grid;gap:10px;max-width:560px}
+.aj h2{font:700 15px var(--mono)}
+.aj .fila{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.aj .val{font:800 22px/1 var(--puntos)}
+.aj .btn{width:auto}
+input[type=range]{width:100%;accent-color:var(--tinta);height:44px}
+.sw{appearance:none;width:56px;height:44px;position:relative;cursor:pointer;flex:none;background:none}
+.sw::before{content:"";position:absolute;left:0;right:0;top:8px;height:28px;border:1px solid var(--gris);border-radius:14px}
+.sw::after{content:"";position:absolute;top:13px;left:5px;width:18px;height:18px;border-radius:50%;background:var(--gris);transition:transform .15s}
+.sw:checked::before{border-color:var(--tinta)}
+.sw:checked::after{transform:translateX(28px);background:var(--tinta)}
+dialog{background:var(--fondo);color:var(--tinta);border:1px solid var(--tinta);padding:22px;max-width:min(420px,calc(100vw - 32px));border-radius:2px}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog h2{font:800 26px/1.1 var(--puntos);margin-bottom:10px}
+dialog p{color:var(--gris);font-size:13px;margin-bottom:18px}
+dialog .dos{gap:10px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:10px 16px;font-size:13px;border-radius:2px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1}
+@media (min-width:860px){.toast{bottom:28px}}
+</style>
+<section class="vista" id="v-ajustes" aria-label="Ajustes">
+  <h1>Ajustes</h1>
+  <p class="sub">La caja, la tarjeta de emergencia y el sonido.</p>
+  <div class="aj">
+    <h2>Aspecto</h2>
+    <div class="dos" role="group" aria-label="Aspecto"><button class="btn sec" data-tema="oscuro">Oscuro</button><button class="btn sec" data-tema="claro">Claro</button></div>
+  </div>
+  <div class="aj">
+    <h2>Caja vinculada</h2>
+    <div class="fila"><span class="val">FOCO-01</span><span class="nota" id="ajCon">Conectada</span></div>
+    <p class="nota">Para vincular otra caja vas a escribir acá el código que muestra su pantalla. Llega junto con el inicio de sesión de Firebase.</p>
+  </div>
+  <div class="aj">
+    <h2>Tarjeta de emergencia</h2>
+    <div class="fila"><span class="val" id="ajUid">A3 9F 21 C4</span><button class="btn sec" id="ajTarj">Registrar otra</button></div>
+    <p class="nota">La tarjeta libera la caja siempre, aunque no haya WiFi.</p>
+  </div>
+  <div class="aj">
+    <h2><label for="ajVol">Volumen de los avisos</label></h2>
+    <div class="fila"><input type="range" id="ajVol" min="0" max="30" step="1"><span class="val" id="ajVolV">20</span></div>
+    <p class="nota">De 0 a 30, la escala del reproductor de la caja.</p>
+  </div>
+  <div class="aj">
+    <div class="fila"><h2><label for="ajDemo">Modo demo</label></h2><input type="checkbox" class="sw" id="ajDemo"></div>
+    <p class="nota">Agrega una sesión de 30 segundos para mostrar el ciclo completo en una sola toma.</p>
+  </div>
+  <div class="aj" data-ej>
+    <h2>Datos de ejemplo</h2>
+    <p class="nota">El historial y las estadísticas arrancan con sesiones inventadas para que se vea cómo queda.</p>
+    <button class="btn sec" id="ajBorrar">Borrar datos de ejemplo</button>
+  </div>
+</section>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT">¿Desbloquear antes de tiempo?</h2>
+  <p id="dlgP"></p>
+  <div class="dos">
+    <button class="btn" id="dlgNo">Seguir en foco</button>
+    <button class="btn rojo" id="dlgSi"><span>Desbloquear</span></button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var KEY='foco.panel.v1', ESPERA=30000, AVISO=3000, BAJADA=2000, HOLD=3000;
+var DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
+var TIPOS={inicio:'Inicio',bloqueo:'Bloqueo',desbloqueo:'Desbloqueo',fin:'Fin',tapa:'Tapa',tarjeta:'Tarjeta',extension:'Extensión'};
+
+/* ---------- datos ---------- */
+function p2(n){return (n<10?'0':'')+n}
+function dkey(t){var d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function hhmm(t){var d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())}
+function reloj(seg){seg=Math.max(0,Math.ceil(seg));var h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;return h?h+':'+p2(m)+':'+p2(s):p2(m)+':'+p2(s)}
+function dur(seg){return seg<60?seg+' s':Math.round(seg/60)+' min'}
+
+function semilla(){
+  var S=[],L=[],hoy=new Date();hoy.setHours(0,0,0,0);
+  // [días atrás, hora, minutos planeados, resultado, fracción cumplida]
+  var plan=[[9,9,50,'completa',1],[9,15,25,'completa',1],[8,10,50,'completa',1],[8,16,50,'anticipada',.6],[7,9,90,'completa',1],[7,17,25,'completa',1],
+    [6,11,50,'completa',1],[5,10,25,'anticipada',.4],[5,19,25,'completa',1],[4,9,90,'completa',1],[4,15,25,'emergencia',.5],[3,9,50,'completa',1],[3,14,50,'completa',1],
+    [2,10,90,'completa',1],[2,18,25,'completa',1],[1,9,50,'completa',1],[1,16,50,'completa',1],[0,9,50,'completa',1]];
+  plan.forEach(function(p,i){
+    var ini=hoy.getTime()-p[0]*864e5+p[1]*36e5+(i*7%40)*6e4, fin=ini+p[2]*p[4]*6e4;
+    if(fin>Date.now())return;
+    S.push({id:'e'+i,start:ini,planned:p[2]*60,end:fin,result:p[3],ej:1});
+    L.push({t:ini-40000,k:'inicio',d:'Sesión de '+p[2]+' min pedida desde la web',ej:1});
+    L.push({t:ini,k:'bloqueo',d:'Tapa cerrada y traba puesta',ej:1});
+    if(p[3]==='emergencia')L.push({t:fin,k:'tarjeta',d:'Tarjeta A3 9F 21 C4 leída',ej:1});
+    if(p[3]!=='completa')L.push({t:fin,k:'desbloqueo',d:p[3]==='emergencia'?'Liberada con la tarjeta':'Desbloqueo anticipado desde la web',ej:1});
+    L.push({t:fin+1000,k:'fin',d:'Sesión '+p[3]+' · '+Math.round(p[2]*p[4])+' min',ej:1});
+  });
+  return {S:S,L:L};
+}
+var D;
+function cargar(){
+  try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){D=null}
+  if(!D||!D.st){
+    var s=semilla();
+    D={cfg:{goal:90,weekSessions:10,weekDays:5,volume:20,demo:false,uid:'A3 9F 21 C4',pick:25*60,custom:40},
+       st:{phase:'libre',lid:'cerrada',locked:false,online:true},sessions:s.S,logs:s.L};
+  }
+}
+function guardar(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+function log(k,d){D.logs.push({t:Date.now(),k:k,d:d});if(D.logs.length>600)D.logs=D.logs.slice(-600)}
+
+/* ---------- la caja (simulada). Para la versión real: enviar() escribe en /devices/{id}/commands y el estado llega de /devices/{id}/state ---------- */
+function enviar(c,arg){
+  var s=D.st,now=Date.now();
+  if(c==='start'&&s.phase==='libre'){
+    s.phase='esperando';s.planned=arg;s.waitUntil=now+ESPERA;s.lid='abierta';s.mas=0;
+    log('inicio','Sesión de '+dur(arg)+' pedida desde la web');log('tapa','Tapa abierta para dejar el celular');
+  }else if(c==='cancel'&&s.phase==='esperando'){
+    s.phase='libre';s.lid='cerrada';log('tapa','Sesión cancelada, tapa cerrada');aviso('Sesión cancelada');
+  }else if(c==='confirm'&&s.phase==='esperando'){
+    s.phase='cerrando';s.closeAt=now+AVISO;s.down=false;
+  }else if(c==='mas'&&s.phase==='esperando'&&(s.mas||0)<2){
+    s.waitUntil+=ESPERA;s.mas=(s.mas||0)+1;aviso('Tenés 30 segundos más');
+  }else if(c==='frenar'&&s.phase==='cerrando'&&!s.down){
+    s.phase='esperando';s.waitUntil=now+ESPERA;log('tapa','Cierre frenado desde la web');aviso('Cierre frenado');
+  }else if(c==='extend'&&s.phase==='bloqueada'){
+    s.releaseAt+=arg*1000;s.planned+=arg;log('extension','Sesión extendida '+dur(arg));aviso('Sumaste '+dur(arg));
+  }else if(c==='unlock'&&s.phase==='bloqueada'){
+    terminar('anticipada');
+  }else if(c==='rfid'){
+    log('tarjeta','Tarjeta '+D.cfg.uid+' leída');
+    if(s.phase==='bloqueada')terminar('emergencia');
+    else if(s.phase==='esperando'||s.phase==='cerrando'){s.phase='libre';s.lid='abierta'}
+  }else if(c==='lid'&&s.phase==='libre'){
+    s.lid=arg;log('tapa',arg==='abierta'?'Tapa abierta desde la web':'Tapa cerrada desde la web');
+  }
+  guardar();pintar(true);
+}
+function terminar(res){
+  var s=D.st,now=Date.now();
+  if(res!=='completa')log('desbloqueo',res==='emergencia'?'Liberada con la tarjeta':'Desbloqueo anticipado desde la web');
+  D.sessions.push({id:'s'+now,start:s.startAt,planned:s.planned,end:now,result:res});
+  log('fin','Sesión '+res+' · '+dur(Math.round((now-s.startAt)/1000)));
+  log('tapa','Tapa abierta, celular liberado');
+  s.phase='libre';s.locked=false;s.lid='abierta';s.last=res;
+  aviso(res==='completa'?'Sesión completa. Ya podés sacar el celular.':res==='emergencia'?'Liberada con la tarjeta':'Caja desbloqueada');
+}
+function tic(){
+  var s=D.st,now=Date.now(),cambio=false;
+  if(s.phase==='esperando'&&now>=s.waitUntil){s.phase='cerrando';s.closeAt=now+AVISO;s.down=false;cambio=true}
+  if(s.phase==='cerrando'){
+    if(!s.down&&now>=s.closeAt){s.down=true;s.lid='cerrada';cambio=true}
+    if(now>=s.closeAt+BAJADA){s.phase='bloqueada';s.locked=true;s.startAt=now;s.releaseAt=now+s.planned*1000;log('bloqueo','Tapa cerrada y traba puesta');cambio=true}
+  }
+  if(s.phase==='bloqueada'&&now>=s.releaseAt){terminar('completa');cambio=true}
+  if(cambio)guardar();
+  pintar(cambio);
+}
+
+/* ---------- cálculos ---------- */
+function minDe(x){return Math.max(1,Math.round((x.end-x.start)/6e4))}
+function minPorDia(){var m={};D.sessions.forEach(function(x){var k=dkey(x.start);m[k]=(m[k]||0)+minDe(x)});return m}
+function lunes(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function puntos(el,n,lleno){var h='';for(var i=0;i<n;i++)h+='<span'+(i<lleno?' class="on"':'')+'></span>';el.innerHTML=h}
+
+/* ---------- modelo 3D de la caja (medidas reales en mm ÷ 100) ---------- */
+var M=null;
+function modelo(){
+  var cv=$('c3d'),cont=$('modelo'),T=window.THREE,rd;
+  if(!T){cont.className='modelo sin';return null}
+  try{rd=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true})}catch(e){cont.className='modelo sin';return null}
+  rd.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  var esc=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.1,60);
+  esc.add(new T.HemisphereLight(0xffffff,0xa0a0a0,.95));var sol=new T.DirectionalLight(0xffffff,.42);sol.position.set(3,5,4);esc.add(sol);
+  var mB=new T.MeshStandardMaterial({color:0xf7f7f7,roughness:.9}),mN=new T.MeshStandardMaterial({color:0x141414,roughness:.5}),
+      mG=new T.MeshStandardMaterial({color:0x2c2c2c,roughness:.6}),
+      mV=new T.MeshStandardMaterial({color:0x222222,roughness:.1,transparent:true,opacity:.45}),
+      mC=new T.MeshStandardMaterial({color:0x0b0b0b,roughness:.3,transparent:true}),
+      mL=new T.LineBasicMaterial({color:0x7d7d7d}),mLed=new T.MeshBasicMaterial({color:0x666666});
+  function caja(w,h,d,x,y,z,m,p){var g=new T.BoxGeometry(w,h,d),o=new T.Mesh(g,m);o.position.set(x,y,z);o.add(new T.LineSegments(new T.EdgesGeometry(g),mL));(p||esc).add(o);return o}
+  function cartel(w,h,cw,ch){var c=document.createElement('canvas');c.width=cw;c.height=ch;var tx=new T.CanvasTexture(c),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,transparent:true}));o.rotation.x=-Math.PI/2;o.userData={c:c,tx:tx};return o}
+  caja(3,.05,1.4,0,.025,0,mN);                       // base negra
+  caja(3,.67,.03,0,.385,.685,mB);caja(3,.67,.03,0,.385,-.685,mB); // frente y trasera
+  caja(.03,.67,1.34,-1.485,.385,0,mB);caja(.03,.67,1.34,1.485,.385,0,mB); // laterales
+  caja(.04,.67,1.34,.4,.385,0,mB);                   // tabique
+  caja(1.84,.03,1.34,-.54,.3,0,mB);                  // bandeja
+  caja(1.06,.03,1.34,.95,.62,0,mN);                  // placa de módulos
+  caja(.6,.02,.4,.95,.645,.3,mG);                    // lector RFID
+  var oled=cartel(.52,.26,256,128);oled.position.set(.95,.66,-.3);oled.material.transparent=false;esc.add(oled);
+  caja(1.08,.04,.1,.95,.74,.65,mB);caja(1.08,.04,.1,.95,.74,-.65,mB);caja(.08,.04,1.2,.46,.74,0,mB);caja(.08,.04,1.2,1.45,.74,0,mB); // marco
+  var vid=new T.Mesh(new T.BoxGeometry(.92,.03,1.2),mV);vid.position.set(.95,.745,0);esc.add(vid); // acrílico humo
+  var led=new T.Mesh(new T.CircleGeometry(.022,20),mLed);led.position.set(1.3,.36,.7005);esc.add(led);
+  var cel=caja(1.5,.08,.74,-.54,.355,0,mC);
+  var eje=new T.Group();eje.position.set(-.565,.72,-.7);esc.add(eje);caja(1.87,.04,1.39,0,.02,.695,mB,eje);
+  var marca=cartel(.9,.225,512,128);marca.position.set(0,.0415,.695);eje.add(marca);
+  var som=cartel(5.4,3.4,256,160);som.position.y=-.002;esc.add(som);
+  function dibMarca(){var c=marca.userData.c,x=c.getContext('2d');x.clearRect(0,0,512,128);x.fillStyle='#8a8a8a';x.font='800 104px Doto, monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('FOCO',256,70);marca.userData.tx.needsUpdate=true;pedir()}
+  function dibSombra(claro){var c=som.userData.c,x=c.getContext('2d');x.clearRect(0,0,256,160);var g=x.createRadialGradient(128,80,10,128,80,120);
+    g.addColorStop(0,claro?'rgba(0,0,0,.22)':'rgba(255,255,255,.13)');g.addColorStop(1,claro?'rgba(0,0,0,0)':'rgba(255,255,255,0)');x.fillStyle=g;x.save();x.translate(0,24);x.scale(1,.7);x.fillRect(0,-40,256,240);x.restore();som.userData.tx.needsUpdate=true}
+  var txtAct='';function dibOled(t){if(t===txtAct)return;txtAct=t;var x=oled.userData.c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.font='800 '+(t.length>5?62:78)+'px Doto, monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,70);oled.userData.tx.needsUpdate=true}
+  var ult='',p=0,meta=0,giro=.55,R0=5.5,raf=0,t0=0,quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function dibujar(){var e=p*p*(3-2*p);eje.rotation.x=-e*105*Math.PI/180;var el=.4,R=R0*(1+.2*e),ty=.36+.5*e;
+    cam.position.set(R*Math.sin(giro)*Math.cos(el),ty+R*Math.sin(el),R*Math.cos(giro)*Math.cos(el));cam.lookAt(0,ty,0);rd.render(esc,cam)}
+  function cuadro(){raf=0;var n=Date.now(),dt=Math.min(100,n-t0);t0=n;
+    if(p!==meta){p=quieto?meta:p<meta?Math.min(meta,p+dt/1800):Math.max(meta,p-dt/1800);if(p!==meta)pedir()}dibujar()}
+  function pedir(){if(!raf){if(!t0||Date.now()-t0>200)t0=Date.now();raf=requestAnimationFrame(cuadro)}}
+  function medir(){var w=cont.clientWidth,h=cont.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;R0=5.5*Math.max(1,1.35/cam.aspect);cam.updateProjectionMatrix();pedir()}
+  if(window.ResizeObserver)new ResizeObserver(medir).observe(cont);else window.addEventListener('resize',medir);
+  var ax=null;cv.addEventListener('pointerdown',function(e){ax=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',function(e){if(ax===null)return;giro=Math.max(-1.1,Math.min(1.5,giro-(e.clientX-ax)*.008));ax=e.clientX;pedir()});
+  ['pointerup','pointercancel'].forEach(function(k){cv.addEventListener(k,function(){ax=null;cv.style.cursor='grab'})});
+  dibMarca();dibSombra(false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){txtAct='';dibMarca()});medir();
+  return {medir:medir,tema:function(claro){dibSombra(claro);pedir()},
+    set:function(abierta,trabada,celu,txt){var k=[abierta,trabada,celu,txt].join();if(k===ult)return;ult=k;meta=abierta?1:0;led.material.color.set(trabada?0xD71921:0x666666);cel.visible=celu>0;mC.opacity=celu;dibOled(txt);pedir()}};
+}
+
+/* ---------- En vivo ---------- */
+var claveAcc='';
+function pintar(forzar){
+  var s=D.st,c=D.cfg,now=Date.now(),on=s.online;
+  $('conex').className='conex'+(on?'':' off');
+  $('conexTxt').textContent=on?'FOCO-01 conectada':'FOCO-01 sin conexión';
+  $('aviso').className='aviso'+(on?'':' on');
+  $('ajCon').textContent=on?'Conectada':'Sin conexión';
+  $('simRed').textContent=on?'Desconectar':'Reconectar';
+  var T=$('tiempo'),E=$('estado'),total=30,lleno=0,pie='';
+  if(s.phase==='libre'){
+    E.className='estado';$('estadoTxt').textContent='Libre';T.textContent='Lista';T.className='tiempo txt';
+    pie=s.last==='completa'?'Sesión completa. Elegí la próxima cuando quieras.':'Elegí cuánto tiempo querés estar sin el celular.';
+  }else if(s.phase==='esperando'){
+    var r=(s.waitUntil-now)/1000;E.className='estado esp';$('estadoTxt').textContent='Esperando el celular';
+    T.innerHTML=reloj(r).replace(/:/g,'<i class="dp"></i>');T.className='tiempo';lleno=Math.ceil(r/30*total);
+    pie='Dejá el celular y tocá el botón. Si no, la tapa se cierra sola al terminar la cuenta.';
+  }else if(s.phase==='cerrando'){
+    var q=(s.closeAt-now)/1000;E.className='estado cer';$('estadoTxt').textContent='Cerrando';
+    T.textContent=q>0?String(Math.ceil(q)):'···';T.className='tiempo';lleno=q>0?Math.ceil(q/3*total):0;
+    pie=q>0?'La tapa baja en '+Math.ceil(q)+' s. Sacá las manos.':'La tapa está bajando.';
+  }else{
+    var f=(s.releaseAt-now)/1000;E.className='estado bloq';$('estadoTxt').textContent='Bloqueada';
+    T.innerHTML=reloj(f).replace(/:/g,'<i class="dp"></i>');T.className='tiempo';lleno=Math.ceil(f/s.planned*total);
+    pie='Termina a las '+hhmm(s.releaseAt)+' · sesión de '+dur(s.planned);
+  }
+  puntos($('barra'),total,lleno);$('pie').textContent=pie;
+  document.title=(s.phase==='bloqueada'?reloj((s.releaseAt-now)/1000)+' · ':'')+'FOCO panel web';
+
+  var abierta=s.lid==='abierta',dentro=s.phase==='bloqueada'||s.phase==='cerrando';
+  $('dTapa').textContent=s.phase==='cerrando'&&s.down?'bajando':abierta?'abierta':'cerrada';
+  $('dTraba').textContent=s.locked?'puesta':'libre';$('lTraba').className=s.locked?'r':'';
+  $('dCel').textContent=dentro?'adentro':'afuera';
+  if(M)M.set(abierta,s.locked,s.phase==='libre'?0:dentro?1:.3,s.phase==='libre'?'LISTA':s.phase==='esperando'?reloj((s.waitUntil-now)/1000):s.phase==='cerrando'?'CIERRA':reloj((s.releaseAt-now)/1000));
+  // hoy
+  var hoy=(minPorDia()[dkey(now)]||0)+(s.phase==='bloqueada'?Math.floor((now-s.startAt)/6e4):0);
+  $('hoyMin').textContent=hoy;$('hoyDe').textContent='de '+c.goal+' min';
+  $('hoyMeta').textContent=hoy>=c.goal?'Meta cumplida':'Faltan '+(c.goal-hoy)+' min';
+  puntos($('hoyBarra'),30,Math.min(30,Math.round(hoy/c.goal*30)));
+
+  var k=[s.phase,on,s.lid,c.pick,c.custom,c.demo,s.mas,s.down].join('|');
+  if(k!==claveAcc||forzar){claveAcc=k;acciones();ultimos()}
+}
+function acciones(){
+  var s=D.st,c=D.cfg,A=$('acciones'),off=s.online?'':' disabled',h='';
+  if(s.phase==='libre'){
+    var op=[[1500,'25','min'],[3000,'50','min'],[5400,'90','min']];
+    if(c.demo)op.unshift([30,'30','seg']);
+    h+='<div class="chips'+(c.demo?' c5':'')+'" role="group" aria-label="Duración">';
+    op.forEach(function(o){h+='<button class="chip" data-pick="'+o[0]+'" aria-pressed="'+(c.pick===o[0])+'"><strong>'+o[1]+'</strong><small>'+o[2]+'</small></button>'});
+    h+='<button class="chip" data-pick="0" aria-pressed="'+(c.pick===0)+'"><strong>···</strong><small>otro</small></button></div>';
+    if(c.pick===0)h+='<div class="paso"><button data-cus="-5" aria-label="Bajar 5 minutos">−</button><label class="cusL"><input id="cus" type="number" inputmode="numeric" min="1" max="240" value="'+c.custom+'" aria-label="Minutos"><span>min</span></label><button data-cus="5" aria-label="Subir 5 minutos">+</button></div>';
+    var seg=c.pick||c.custom*60;
+    h+='<button class="btn" data-cmd="start"'+off+'>Iniciar '+dur(seg)+'</button>';
+    h+='<button class="btn sec" data-cmd="lid"'+off+'>'+(s.lid==='abierta'?'Cerrar la tapa':'Abrir la tapa')+'</button>';
+  }else if(s.phase==='esperando'){
+    h+='<button class="btn" data-cmd="confirm"'+off+'>Ya dejé el celular</button><div class="dos">'+((s.mas||0)<2?'<button class="btn sec" data-cmd="mas"'+off+'>30 s más</button>':'')+'<button class="btn sec" data-cmd="cancel"'+off+'>Cancelar</button></div>';
+  }else if(s.phase==='cerrando'){
+    if(!s.down)h+='<button class="btn" data-cmd="frenar"'+off+'>Frenar el cierre</button>';
+    h+='<p class="nota">En cuanto la tapa llegue abajo entra la traba y arranca tu sesión.</p>';
+  }else{
+    h+='<div class="dos"><button class="btn sec" data-ext="300"'+off+'>Sumar 5 min</button><button class="btn sec" data-ext="900"'+off+'>Sumar 15 min</button></div>';
+    h+='<button class="btn rojo" id="hold"'+off+'><i class="llen"></i><span>Mantené 3 s para desbloquear</span></button>';
+    h+='<p class="nota">En una emergencia, pasá la tarjeta por la ventana de la caja.</p>';
+  }
+  A.innerHTML=h;
+}
+function ultimos(){
+  var h='';D.logs.slice().sort(function(a,b){return b.t-a.t}).slice(0,4).forEach(function(l){h+='<li><time>'+hhmm(l.t)+'</time><span>'+l.d+'</span></li>'});
+  $('ult').innerHTML=h||'<li><time></time><span>Todavía no pasó nada.</span></li>';
+}
+$('acciones').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||b.disabled)return;var c=D.cfg;
+  if(b.dataset.pick!==undefined){c.pick=+b.dataset.pick;guardar();pintar()}
+  else if(b.dataset.cus){c.custom=Math.min(240,Math.max(5,Math.round(c.custom/5)*5+ +b.dataset.cus));guardar();pintar()}
+  else if(b.dataset.ext)enviar('extend',+b.dataset.ext);
+  else if(b.dataset.cmd==='start')enviar('start',c.pick||c.custom*60);
+  else if(b.dataset.cmd==='lid')enviar('lid',D.st.lid==='abierta'?'cerrada':'abierta');
+  else if(b.dataset.cmd)enviar(b.dataset.cmd);
+});
+$('acciones').addEventListener('input',function(e){if(e.target.id!=='cus')return;var v=Math.min(240,Math.max(1,parseInt(e.target.value)||0));if(!v)return;
+  D.cfg.custom=v;guardar();var b=document.querySelector('[data-cmd="start"]');if(b)b.textContent='Iniciar '+v+' min';
+  var s=D.st,c=D.cfg;claveAcc=[s.phase,s.online,s.lid,c.pick,c.custom,c.demo,s.mas,s.down].join('|')});
+/* mantener apretado */
+var hIni=0,hRaf=0;
+function hTxt(t){var x=document.querySelector('#hold span');if(x)x.textContent=t}
+function hFin(completo){if(!hIni)return;hIni=0;cancelAnimationFrame(hRaf);var f=document.querySelector('#hold .llen');if(f)f.style.transform='scaleX(0)';hTxt('Mantené 3 s para desbloquear');
+  if(completo!==true)aviso('Soltaste antes. Mantené apretado los 3 segundos.')}
+function hSoltar(){hFin(false)}
+function hPaso(){var f=document.querySelector('#hold .llen');if(!f||!hIni)return;var p=(Date.now()-hIni)/HOLD;f.style.transform='scaleX('+Math.min(1,p)+')';hTxt('Seguí apretando · '+Math.max(1,Math.ceil(3-p*3)));
+  if(p>=1){hFin(true);$('dlgP').textContent='Quedan '+reloj((D.st.releaseAt-Date.now())/1000)+'. La sesión se guarda como anticipada.';$('dlg').showModal();return}
+  hRaf=requestAnimationFrame(hPaso)}
+function hEmpezar(e){var b=e.target.closest&&e.target.closest('#hold');if(!b||b.disabled||hIni)return;if(e.type==='keydown'&&e.key!==' '&&e.key!=='Enter')return;e.preventDefault();hIni=Date.now();hPaso()}
+$('acciones').addEventListener('pointerdown',hEmpezar);$('acciones').addEventListener('keydown',hEmpezar);
+['pointerup','pointercancel','pointerleave','keyup','blur'].forEach(function(ev){$('acciones').addEventListener(ev,hSoltar,true)});
+$('acciones').addEventListener('contextmenu',function(e){if(e.target.closest('#hold'))e.preventDefault()});
+$('dlgNo').onclick=function(){$('dlg').close()};
+$('dlgSi').onclick=function(){$('dlg').close();enviar('unlock')};
+
+$('simRfid').onclick=function(){enviar('rfid');if(D.st.phase==='libre'&&!D.st.last)aviso('Tarjeta leída')};
+$('simRed').onclick=function(){D.st.online=!D.st.online;guardar();pintar(true)};
+$('simSalto').onclick=function(){var s=D.st;if(s.phase!=='bloqueada'){aviso('No hay una sesión bloqueada');return}s.releaseAt=Date.now()+10000;guardar();pintar()};
+
+/* ---------- Historial ---------- */
+function historial(){
+  var tp=$('fTipo').value,fe=$('fFecha').value,h='',dia='';
+  var L=D.logs.filter(function(l){return(!tp||l.k===tp)&&(!fe||dkey(l.t)===fe)}).sort(function(a,b){return b.t-a.t});
+  L.forEach(function(l){var k=dkey(l.t);
+    if(k!==dia){if(dia)h+='</ul>';dia=k;var d=new Date(l.t);h+='<div class="dia rot">'+(k===dkey(Date.now())?'Hoy · ':'')+DIAS[d.getDay()]+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'</div><ul class="log">'}
+    h+='<li><time>'+hhmm(l.t)+'</time><span class="tp '+l.k+'">'+TIPOS[l.k]+'</span><span class="dt">'+l.d+'</span></li>'});
+  $('logLista').innerHTML=L.length?h+'</ul>':'<p class="vacio">No hay eventos con ese filtro. Probá con otro tipo o sacá la fecha.</p>';
+}
+$('fTipo').onchange=historial;$('fFecha').onchange=historial;
+
+/* ---------- Estadísticas ---------- */
+function stats(){
+  var c=D.cfg,m=minPorDia(),hoy=new Date();hoy.setHours(0,0,0,0);
+  var dias=[],max=c.goal;for(var i=6;i>=0;i--){var t=hoy.getTime()-i*864e5,v=m[dkey(t)]||0;dias.push({t:t,v:v});if(v>max)max=v}
+  max=Math.ceil(max/30)*30;var alto=150,h='';
+  dias.forEach(function(d,i){h+='<div class="col'+(d.v>=c.goal?' ok':'')+(i===6?' hoyc':'')+'"><span class="v">'+d.v+'</span><div class="b" style="height:'+Math.round(d.v/max*alto)+'px"></div><span class="d">'+(i===6?'hoy':DIAS[new Date(d.t).getDay()])+'</span></div>'});
+  h+='<div class="lmeta" style="bottom:'+(Math.round(c.goal/max*alto)+24)+'px"><span>meta '+c.goal+'</span></div>';
+  $('graf').innerHTML=h;
+  var r=0,t0=hoy.getTime();if((m[dkey(t0)]||0)<c.goal)t0-=864e5;
+  while((m[dkey(t0)]||0)>=c.goal){r++;t0-=864e5}
+  $('sRacha').textContent=r;
+  var n={completa:0,anticipada:0,emergencia:0};D.sessions.forEach(function(x){n[x.result]++});
+  var tot=D.sessions.length;$('sPct').textContent=tot?Math.round(n.completa/tot*100)+'%':'–';
+  var lu=lunes(),sem=0;D.sessions.forEach(function(x){if(x.start>=lu)sem+=minDe(x)});$('sSem').textContent=sem;
+  var col={completa:'var(--tinta)',anticipada:'var(--tenue)',emergencia:'var(--rojo)'},nom={completa:'Completas',anticipada:'Desbloqueadas antes',emergencia:'Con tarjeta de emergencia'},a='',b='';
+  ['completa','anticipada','emergencia'].forEach(function(k){if(n[k])a+='<i style="flex:'+n[k]+';background:'+col[k]+'"></i>';b+='<li><span><b style="background:'+col[k]+'"></b>'+nom[k]+'</span><span>'+n[k]+'</span></li>'});
+  $('reparto').innerHTML=a;$('repLista').innerHTML=tot?b:'<li>Todavía no hay sesiones. Iniciá la primera desde En vivo.</li>';
+}
+
+/* ---------- Metas ---------- */
+function metas(){
+  var c=D.cfg,m=minPorDia(),hoy=m[dkey(Date.now())]||0,lu=lunes(),ws=0,wd=0;
+  D.sessions.forEach(function(x){if(x.start>=lu&&x.result==='completa')ws++});
+  for(var i=0;i<7;i++)if((m[dkey(lu+i*864e5+432e5)]||0)>=c.goal)wd++;
+  $('mGoal').textContent=c.goal+' min';$('mWs').textContent=c.weekSessions;$('mWd').textContent=c.weekDays;
+  puntos($('mGoalB'),30,Math.min(30,Math.round(hoy/c.goal*30)));$('mGoalP').innerHTML='Hoy llevás <b>'+hoy+' min</b> de '+c.goal+'.';
+  puntos($('mWsB'),c.weekSessions,Math.min(ws,c.weekSessions));$('mWsP').innerHTML='Esta semana: <b>'+ws+'</b> de '+c.weekSessions+'.';
+  puntos($('mWdB'),c.weekDays,Math.min(wd,c.weekDays));$('mWdP').innerHTML='Esta semana: <b>'+wd+'</b> de '+c.weekDays+'.';
+}
+$('v-metas').addEventListener('click',function(e){var b=e.target.closest('button[data-m]');if(!b)return;var k=b.dataset.m,c=D.cfg,lim={goal:[15,480],weekSessions:[1,40],weekDays:[1,7]}[k];
+  c[k]=Math.min(lim[1],Math.max(lim[0],c[k]+ +b.dataset.d));guardar();metas();pintar()});
+
+/* ---------- Ajustes ---------- */
+function ajustes(){var c=D.cfg;$('ajUid').textContent=c.uid;$('ajVol').value=c.volume;$('ajVolV').textContent=c.volume;$('ajDemo').checked=c.demo;
+  var hay=D.sessions.some(function(x){return x.ej})||D.logs.some(function(x){return x.ej});
+  document.querySelectorAll('[data-ej]').forEach(function(el){el.style.display=hay?'':'none'})}
+function tema(){var t=D.cfg.tema==='claro'?'claro':'oscuro';document.documentElement.setAttribute('data-tema',t);
+  document.querySelectorAll('[data-tema]').forEach(function(b){if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.tema===t)});if(M)M.tema(t==='claro')}
+$('v-ajustes').addEventListener('click',function(e){var b=e.target.closest('button[data-tema]');if(!b)return;D.cfg.tema=b.dataset.tema;guardar();tema()});
+$('ajVol').oninput=function(){D.cfg.volume=+this.value;$('ajVolV').textContent=this.value;guardar()};
+$('ajDemo').onchange=function(){D.cfg.demo=this.checked;if(!this.checked&&D.cfg.pick===30)D.cfg.pick=1500;guardar();pintar();aviso(this.checked?'Modo demo activado':'Modo demo desactivado')};
+$('ajTarj').onclick=function(){var h='';for(var i=0;i<4;i++)h+=(i?' ':'')+p2(Math.floor(Math.random()*256).toString(16).toUpperCase());D.cfg.uid=h.replace(/\b(\w)\b/g,'0$1');guardar();ajustes();aviso('Tarjeta registrada (simulada)')};
+$('ajBorrar').onclick=function(){D.sessions=D.sessions.filter(function(x){return!x.ej});D.logs=D.logs.filter(function(x){return!x.ej});guardar();ajustes();pintar(true);aviso('Datos de ejemplo borrados')};
+
+/* ---------- navegación y avisos ---------- */
+var VISTAS=['en-vivo','historial','estadisticas','metas','ajustes'];
+function ruta(){var v=location.hash.slice(1);if(VISTAS.indexOf(v)<0)v='en-vivo';
+  VISTAS.forEach(function(x){$('v-'+x).className='vista'+(x===v?' on':'')});
+  document.querySelectorAll('nav a').forEach(function(a){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  ajustes();if(M)M.medir();if(v==='historial')historial();if(v==='estadisticas')stats();if(v==='metas')metas();window.scrollTo(0,0)}
+var tT;function aviso(t){var el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(tT);tT=setTimeout(function(){el.className='toast'},2600)}
+
+cargar();M=modelo();tema();ruta();pintar(true);
+window.addEventListener('hashchange',ruta);
+setInterval(tic,250);
+})();
+</script>
+</body>
+</html>
