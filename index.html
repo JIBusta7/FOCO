@@ -25,7 +25,7 @@ button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-etapa="cargando">
 
 <style>
 .app{max-width:1080px;margin:0 auto;padding:0 20px 96px;min-height:100%}
@@ -65,8 +65,47 @@ h1{font:800 34px/1 var(--puntos);letter-spacing:.03em;margin-bottom:6px}
     <a href="#metas">Metas</a>
     <a href="#ajustes">Ajustes</a>
   </nav>
-  <div class="conex" id="conex"><b></b><span id="conexTxt">FOCO-01 conectada</span></div>
+  <div class="conex" id="conex"><b></b><span id="conexTxt"></span></div>
 </header>
+<style>
+[data-etapa="cargando"] .vista,[data-etapa="entrar"] .vista,[data-etapa="vincular"] .vista{display:none}
+[data-etapa]:not([data-etapa="lista"]) nav,[data-etapa]:not([data-etapa="lista"]) .conex,[data-etapa]:not([data-etapa="lista"]) #aviso{display:none}
+.puerta{display:none;max-width:420px;margin:0 auto;padding-top:clamp(32px,9vh,96px)}
+[data-etapa="cargando"] #pCargando,[data-etapa="entrar"] #pEntrar,[data-etapa="vincular"] #pVincular{display:block}
+.puerta form{display:grid;gap:14px}
+.puerta .sep{text-align:center;margin:18px 0}
+.puerta .campo input{background:var(--fondo);border:1px solid var(--linea);padding:12px;border-radius:2px;min-height:48px;width:100%}
+.puerta .campo input#vCod{font:800 clamp(40px,13vw,60px)/1 var(--puntos);letter-spacing:.12em;text-align:center;padding:16px 0}
+.puerta .err{color:var(--tinta);border-left:2px solid var(--rojo);padding-left:10px;font-size:13px}
+.puerta .err:empty{display:none}
+.enl{background:none;border:0;padding:12px 0;color:var(--gris);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.enl:hover{color:var(--tinta)}
+.puerta .fin{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:8px}
+</style>
+<section class="puerta" id="pCargando"><p class="rot" id="cargTxt" role="status">Conectando</p></section>
+<section class="puerta" id="pEntrar" aria-labelledby="eT">
+  <h1 id="eT">Entrar</h1>
+  <p class="sub">Con tu cuenta manejás la caja desde cualquier lugar y guardás tu historial.</p>
+  <form id="fEntrar" novalidate>
+    <label class="campo"><span class="rot">Email</span><input type="email" id="eMail" autocomplete="email" required></label>
+    <label class="campo"><span class="rot">Contraseña</span><input type="password" id="eClave" autocomplete="current-password" required></label>
+    <p class="err" id="eErr" role="alert"></p>
+    <button class="btn" id="eBtn">Entrar</button>
+  </form>
+  <p class="sep rot">o</p>
+  <button class="btn sec" id="eGoogle">Entrar con Google</button>
+  <div class="fin"><button class="enl" id="eModo" type="button">Crear una cuenta</button><button class="enl" id="eOlvido" type="button">Olvidé mi contraseña</button></div>
+</section>
+<section class="puerta" id="pVincular" aria-labelledby="vT">
+  <h1 id="vT">Vincular</h1>
+  <p class="sub">Enchufá la caja. Cuando se conecta al WiFi, su pantalla muestra un código de 6 números.</p>
+  <form id="fVincular" novalidate>
+    <label class="campo"><span class="rot">Código de la pantalla</span><input id="vCod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"></label>
+    <p class="err" id="vErr" role="alert"></p>
+    <button class="btn" id="vBtn">Vincular la caja</button>
+  </form>
+  <div class="fin"><button class="enl" id="vSalir" type="button">Salir de la cuenta</button></div>
+</section>
 <div class="aviso" id="aviso" role="status">La caja está desconectada. Si hay una sesión, sigue corriendo en la caja y la tarjeta la libera igual. Los botones vuelven cuando se reconecte.</div>
 
 <!-- ============ EN VIVO ============ -->
@@ -130,8 +169,6 @@ h1{font:800 34px/1 var(--puntos);letter-spacing:.03em;margin-bottom:6px}
 .ult{list-style:none;padding:0;display:grid}
 .ult li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--linea);font-size:13px}
 .ult time{color:var(--gris)}
-.sim{border:1px dashed var(--tenue);padding:14px;display:grid;gap:10px}
-.sim p{font-size:12px;color:var(--gris)}
 @media (min-width:860px){
   .vivo{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px}
   .tiempo{font-size:clamp(96px,12.5vw,156px)}
@@ -161,15 +198,6 @@ h1{font:800 34px/1 var(--puntos);letter-spacing:.03em;margin-bottom:6px}
       <div class="rot"><span>Últimos eventos</span><a href="#historial" class="vertodo">Ver todo</a></div>
       <ul class="ult" id="ult"></ul>
     </div>
-    <div class="sim">
-      <div class="rot">Caja simulada</div>
-      <p>Este prototipo todavía no habla con el ESP32. Estos botones hacen lo que haría la caja real.</p>
-      <div class="dos">
-        <button class="btn sec" id="simRfid">Pasar tarjeta</button>
-        <button class="btn sec" id="simRed">Desconectar</button>
-      </div>
-      <button class="btn sec" id="simSalto">Saltar a los últimos 10 s</button>
-    </div>
   </div>
  </div>
 </section>
@@ -186,13 +214,11 @@ h1{font:800 34px/1 var(--puntos);letter-spacing:.03em;margin-bottom:6px}
 .log .tp{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .log .tp.tarjeta{color:var(--rojo)}
 .vacio{padding:32px 0;color:var(--gris)}
-.ej{display:inline-block;border:1px dashed var(--tenue);color:var(--gris);font-size:12px;padding:3px 8px;margin-bottom:18px}
 @media (max-width:520px){.log li{grid-template-columns:52px 1fr}.log .dt{grid-column:2}}
 </style>
 <section class="vista" id="v-historial" aria-label="Historial">
   <h1>Historial</h1>
   <p class="sub">Todo lo que hizo la caja, con fecha y hora.</p>
-  <div class="ej" data-ej>Incluye datos de ejemplo</div>
   <div class="filtros">
     <label class="campo"><span class="rot">Tipo</span>
       <select id="fTipo"><option value="">Todos</option><option value="inicio">Inicio</option><option value="bloqueo">Bloqueo</option><option value="desbloqueo">Desbloqueo</option><option value="fin">Fin</option><option value="tapa">Tapa</option><option value="tarjeta">Tarjeta</option><option value="extension">Extensión</option></select></label>
@@ -226,7 +252,6 @@ h1{font:800 34px/1 var(--puntos);letter-spacing:.03em;margin-bottom:6px}
 <section class="vista" id="v-estadisticas" aria-label="Estadísticas">
   <h1>Estadísticas</h1>
   <p class="sub">Cuánto tiempo estuviste sin el celular y cómo terminaron tus sesiones.</p>
-  <div class="ej" data-ej>Incluye datos de ejemplo</div>
   <div class="cifras">
     <div><span class="rot">Racha</span><strong id="sRacha">0</strong><span class="nota">días con la meta</span></div>
     <div><span class="rot">Completas</span><strong id="sPct">0%</strong><span class="nota">de las sesiones</span></div>
@@ -293,19 +318,19 @@ dialog .dos{gap:10px}
 </style>
 <section class="vista" id="v-ajustes" aria-label="Ajustes">
   <h1>Ajustes</h1>
-  <p class="sub">La caja, la tarjeta de emergencia y el sonido.</p>
+  <p class="sub">La caja, la tarjeta de emergencia, el sonido y tu cuenta.</p>
   <div class="aj">
     <h2>Aspecto</h2>
     <div class="dos" role="group" aria-label="Aspecto"><button class="btn sec" data-tema="oscuro">Oscuro</button><button class="btn sec" data-tema="claro">Claro</button></div>
   </div>
   <div class="aj">
     <h2>Caja vinculada</h2>
-    <div class="fila"><span class="val">FOCO-01</span><span class="nota" id="ajCon">Conectada</span></div>
-    <p class="nota">Para vincular otra caja vas a escribir acá el código que muestra su pantalla. Llega junto con el inicio de sesión de Firebase.</p>
+    <div class="fila"><span class="val" id="ajNom">FOCO</span><span class="nota" id="ajCon">Conectada</span></div>
+    <button class="btn sec" id="ajDesv">Desvincular</button>
   </div>
   <div class="aj">
     <h2>Tarjeta de emergencia</h2>
-    <div class="fila"><span class="val" id="ajUid">A3 9F 21 C4</span><button class="btn sec" id="ajTarj">Registrar otra</button></div>
+    <div class="fila"><span class="val" id="ajUid">–</span><button class="btn sec" id="ajTarj">Registrar</button></div>
     <p class="nota">La tarjeta libera la caja siempre, aunque no haya WiFi.</p>
   </div>
   <div class="aj">
@@ -314,13 +339,17 @@ dialog .dos{gap:10px}
     <p class="nota">De 0 a 30, la escala del reproductor de la caja.</p>
   </div>
   <div class="aj">
+    <div class="fila"><h2><label for="ajRuido">Ruido de concentración</label></h2><input type="checkbox" class="sw" id="ajRuido"></div>
+    <p class="nota">Un ruido grave y parejo que suena en la caja mientras está bloqueada.</p>
+    <div class="fila"><input type="range" id="ajVolR" min="0" max="30" step="1" aria-label="Volumen del ruido"><span class="val" id="ajVolRV">10</span></div>
+  </div>
+  <div class="aj">
     <div class="fila"><h2><label for="ajDemo">Modo demo</label></h2><input type="checkbox" class="sw" id="ajDemo"></div>
     <p class="nota">Agrega una sesión de 30 segundos para mostrar el ciclo completo en una sola toma.</p>
   </div>
-  <div class="aj" data-ej>
-    <h2>Datos de ejemplo</h2>
-    <p class="nota">El historial y las estadísticas arrancan con sesiones inventadas para que se vea cómo queda.</p>
-    <button class="btn sec" id="ajBorrar">Borrar datos de ejemplo</button>
+  <div class="aj">
+    <h2>Cuenta</h2>
+    <div class="fila"><span class="nota" id="ajMail"></span><button class="btn sec" id="ajSalir">Salir</button></div>
   </div>
 </section>
 </div>
@@ -335,12 +364,17 @@ dialog .dos{gap:10px}
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id)};
-var KEY='foco.panel.v1', ESPERA=30000, AVISO=3000, BAJADA=2000, HOLD=3000;
+// Estos datos son públicos: la seguridad está en las reglas de la base (firebase/database.rules.json del firmware)
+var FB={apiKey:'AIzaSyDGHkIckKICrQ9XQ894Gu85-rv5UyY-0Bo',authDomain:'foco-231dd.firebaseapp.com',databaseURL:'https://foco-231dd-default-rtdb.firebaseio.com',projectId:'foco-231dd',appId:'1:806224852829:web:40572683b3373945111ab4'};
+var HOLD=3000, VIVA=40000, RESPUESTA=8000; // VIVA: la caja avisa cada 15 s; sin avisos por 40 s está desconectada
 var DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 var TIPOS={inicio:'Inicio',bloqueo:'Bloqueo',desbloqueo:'Desbloqueo',fin:'Fin',tapa:'Tapa',tarjeta:'Tarjeta',extension:'Extensión'};
 
@@ -351,82 +385,87 @@ function hhmm(t){var d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes()
 function reloj(seg){seg=Math.max(0,Math.ceil(seg));var h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;return h?h+':'+p2(m)+':'+p2(s):p2(m)+':'+p2(s)}
 function dur(seg){return seg<60?seg+' s':Math.round(seg/60)+' min'}
 
-function semilla(){
-  var S=[],L=[],hoy=new Date();hoy.setHours(0,0,0,0);
-  // [días atrás, hora, minutos planeados, resultado, fracción cumplida]
-  var plan=[[9,9,50,'completa',1],[9,15,25,'completa',1],[8,10,50,'completa',1],[8,16,50,'anticipada',.6],[7,9,90,'completa',1],[7,17,25,'completa',1],
-    [6,11,50,'completa',1],[5,10,25,'anticipada',.4],[5,19,25,'completa',1],[4,9,90,'completa',1],[4,15,25,'emergencia',.5],[3,9,50,'completa',1],[3,14,50,'completa',1],
-    [2,10,90,'completa',1],[2,18,25,'completa',1],[1,9,50,'completa',1],[1,16,50,'completa',1],[0,9,50,'completa',1]];
-  plan.forEach(function(p,i){
-    var ini=hoy.getTime()-p[0]*864e5+p[1]*36e5+(i*7%40)*6e4, fin=ini+p[2]*p[4]*6e4;
-    if(fin>Date.now())return;
-    S.push({id:'e'+i,start:ini,planned:p[2]*60,end:fin,result:p[3],ej:1});
-    L.push({t:ini-40000,k:'inicio',d:'Sesión de '+p[2]+' min pedida desde la web',ej:1});
-    L.push({t:ini,k:'bloqueo',d:'Tapa cerrada y traba puesta',ej:1});
-    if(p[3]==='emergencia')L.push({t:fin,k:'tarjeta',d:'Tarjeta A3 9F 21 C4 leída',ej:1});
-    if(p[3]!=='completa')L.push({t:fin,k:'desbloqueo',d:p[3]==='emergencia'?'Liberada con la tarjeta':'Desbloqueo anticipado desde la web',ej:1});
-    L.push({t:fin+1000,k:'fin',d:'Sesión '+p[3]+' · '+Math.round(p[2]*p[4])+' min',ej:1});
-  });
-  return {S:S,L:L};
-}
-var D;
-function cargar(){
-  try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){D=null}
-  if(!D||!D.st){
-    var s=semilla();
-    D={cfg:{goal:90,weekSessions:10,weekDays:5,volume:20,demo:false,uid:'A3 9F 21 C4',pick:25*60,custom:40},
-       st:{phase:'libre',lid:'cerrada',locked:false,online:true},sessions:s.S,logs:s.L};
-  }
-}
-function guardar(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
-function log(k,d){D.logs.push({t:Date.now(),k:k,d:d});if(D.logs.length>600)D.logs=D.logs.slice(-600)}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function cfg0(){return{goal:90,weekSessions:10,weekDays:5,demo:false,pick:25*60,custom:40}}
+function st0(){return{phase:'libre',lid:'cerrada',locked:false,online:false,name:'FOCO',vol:18,volRuido:10,ruido:true,card:''}}
+var D={cfg:cfg0(),st:st0(),sessions:[],logs:[]};
 
-/* ---------- la caja (simulada). Para la versión real: enviar() escribe en /devices/{id}/commands y el estado llega de /devices/{id}/state ---------- */
+/* ---------- Firebase: enviar() escribe en /devices/{id}/commands y el estado llega de /devices/{id}/state ---------- */
+var au,db,yo=null,caja=null,bajas=[],bajasCaja=[],desfase=0,enRed=false,primera=true,tCfg=0;
+function ahora(){return Date.now()+desfase}
+function etapa(e){document.body.setAttribute('data-etapa',e);if(e==='lista'&&M)M.medir()}
+function oir(donde,ref,fn,mal){ref.on('value',fn,mal||function(){});donde.push(function(){ref.off('value',fn)})}
+function soltarCaja(){bajasCaja.forEach(function(f){f()});bajasCaja=[]}
+function soltar(){soltarCaja();bajas.forEach(function(f){f()});bajas=[]}
+function guardar(){if(!yo)return;var u=yo.uid;clearTimeout(tCfg);tCfg=setTimeout(function(){if(yo&&yo.uid===u)db.ref('users/'+u+'/cfg').set(D.cfg)},400)}
+
+var pend={};
 function enviar(c,arg){
-  var s=D.st,now=Date.now();
-  if(c==='start'&&s.phase==='libre'){
-    s.phase='esperando';s.planned=arg;s.waitUntil=now+ESPERA;s.lid='abierta';s.mas=0;
-    log('inicio','Sesión de '+dur(arg)+' pedida desde la web');log('tapa','Tapa abierta para dejar el celular');
-  }else if(c==='cancel'&&s.phase==='esperando'){
-    s.phase='libre';s.lid='cerrada';log('tapa','Sesión cancelada, tapa cerrada');aviso('Sesión cancelada');
-  }else if(c==='confirm'&&s.phase==='esperando'){
-    s.phase='cerrando';s.closeAt=now+AVISO;s.down=false;
-  }else if(c==='mas'&&s.phase==='esperando'&&(s.mas||0)<2){
-    s.waitUntil+=ESPERA;s.mas=(s.mas||0)+1;aviso('Tenés 30 segundos más');
-  }else if(c==='frenar'&&s.phase==='cerrando'&&!s.down){
-    s.phase='esperando';s.waitUntil=now+ESPERA;log('tapa','Cierre frenado desde la web');aviso('Cierre frenado');
-  }else if(c==='extend'&&s.phase==='bloqueada'){
-    s.releaseAt+=arg*1000;s.planned+=arg;log('extension','Sesión extendida '+dur(arg));aviso('Sumaste '+dur(arg));
-  }else if(c==='unlock'&&s.phase==='bloqueada'){
-    terminar('anticipada');
-  }else if(c==='rfid'){
-    log('tarjeta','Tarjeta '+D.cfg.uid+' leída');
-    if(s.phase==='bloqueada')terminar('emergencia');
-    else if(s.phase==='esperando'||s.phase==='cerrando'){s.phase='libre';s.lid='abierta'}
-  }else if(c==='lid'&&s.phase==='libre'){
-    s.lid=arg;log('tapa',arg==='abierta'?'Tapa abierta desde la web':'Tapa cerrada desde la web');
-  }
-  guardar();pintar(true);
+  if(!caja||pend[c])return;
+  if(!D.st.online){aviso('La caja está desconectada');return}
+  var o={c:c,t:firebase.database.ServerValue.TIMESTAMP};if(arg!==undefined)o.a=arg;
+  var ref=db.ref('devices/'+caja+'/commands').push(),visto=false,listo=false;
+  function fin(msg){if(listo)return;listo=true;clearTimeout(t);ref.off();delete pend[c];if(msg)aviso(msg)}
+  pend[c]=true;
+  // La caja borra la orden apenas la recibe; si sigue ahí, no llegó
+  var t=setTimeout(function(){fin('La caja no respondió. Probá de nuevo.');ref.remove().catch(function(){})},RESPUESTA);
+  ref.set(o).then(function(){if(listo)return;ref.on('value',function(x){if(x.exists())visto=true;else fin()},function(){fin()})}).catch(function(){fin('No se pudo mandar la orden')});
 }
-function terminar(res){
-  var s=D.st,now=Date.now();
-  if(res!=='completa')log('desbloqueo',res==='emergencia'?'Liberada con la tarjeta':'Desbloqueo anticipado desde la web');
-  D.sessions.push({id:'s'+now,start:s.startAt,planned:s.planned,end:now,result:res});
-  log('fin','Sesión '+res+' · '+dur(Math.round((now-s.startAt)/1000)));
-  log('tapa','Tapa abierta, celular liberado');
-  s.phase='libre';s.locked=false;s.lid='abierta';s.last=res;
-  aviso(res==='completa'?'Sesión completa. Ya podés sacar el celular.':res==='emergencia'?'Liberada con la tarjeta':'Caja desbloqueada');
+function viva(){return enRed&&!!D.st.seen&&ahora()-D.st.seen<VIVA}
+function recibir(x){
+  var v=x.val(),a=D.st,s=st0();if(!v)v={};
+  for(var k in v)s[k]=v[k];
+  if(['libre','esperando','cerrando','bloqueada'].indexOf(s.phase)<0)s.phase='libre';
+  s.planned=s.planned||0;s.until=s.until||0;s.startAt=s.until-s.planned*1000;
+  D.st=s;s.online=viva();s.down=s.phase==='cerrando'&&ahora()>=s.until;
+  if(!primera&&v.phase){
+    if(a.phase==='bloqueada'&&s.phase==='libre')aviso(s.last==='completa'?'Sesión completa. Ya podés sacar el celular.':s.last==='emergencia'?'Liberada con la tarjeta':'Caja desbloqueada');
+    else if(a.phase!=='libre'&&s.phase==='libre')aviso('Sesión cancelada');
+    else if(a.phase==='cerrando'&&s.phase==='esperando')aviso('Cierre frenado');
+    else if(s.phase==='esperando'&&a.phase==='esperando'&&s.mas>a.mas)aviso('Tenés 30 segundos más');
+    else if(s.phase==='bloqueada'&&a.phase==='bloqueada'&&s.planned>a.planned)aviso('Sumaste '+dur(s.planned-a.planned));
+    else if(a.learning&&!s.learning&&s.phase==='libre')aviso(s.card!==a.card?'Tarjeta registrada':'La tarjeta quedó como estaba');
+  }
+  if(v.phase)primera=false;
+  ajustes();pintar(false); // sin forzar: rehacer los botones cortaría el "mantené 3 s"
 }
 function tic(){
-  var s=D.st,now=Date.now(),cambio=false;
-  if(s.phase==='esperando'&&now>=s.waitUntil){s.phase='cerrando';s.closeAt=now+AVISO;s.down=false;cambio=true}
-  if(s.phase==='cerrando'){
-    if(!s.down&&now>=s.closeAt){s.down=true;s.lid='cerrada';cambio=true}
-    if(now>=s.closeAt+BAJADA){s.phase='bloqueada';s.locked=true;s.startAt=now;s.releaseAt=now+s.planned*1000;log('bloqueo','Tapa cerrada y traba puesta');cambio=true}
-  }
-  if(s.phase==='bloqueada'&&now>=s.releaseAt){terminar('completa');cambio=true}
-  if(cambio)guardar();
-  pintar(cambio);
+  if(!caja)return;
+  var s=D.st,on=viva(),cambio=s.online!==on;s.online=on;s.down=s.phase==='cerrando'&&ahora()>=s.until;
+  if(cambio)ajustes();
+  pintar(false);
+}
+function lista(x){var r=[];x.forEach(function(h){var v=h.val();v.id=h.key;r.push(v)});return r}
+function conectar(id){
+  caja=id;primera=true;D.st=st0();var u=yo.uid;
+  oir(bajasCaja,db.ref('devices/'+id+'/state'),recibir,function(){ // ya no es tuya: se desvinculó desde otro lado
+    if(yo&&yo.uid===u)db.ref('users/'+u+'/device').remove()});
+  oir(bajasCaja,db.ref('sessions/'+u).limitToLast(500),function(x){D.sessions=lista(x);refrescar()});
+  oir(bajasCaja,db.ref('logs/'+u).limitToLast(400),function(x){D.logs=lista(x);refrescar()});
+  etapa('lista');ruta();pintar(true);
+}
+function cambioCuenta(u){
+  soltar();clearTimeout(tCfg);yo=u;caja=null;D={cfg:cfg0(),st:st0(),sessions:[],logs:[]};
+  if(!u){etapa('entrar');return}
+  etapa('cargando');$('ajMail').textContent=u.email||'';
+  oir(bajas,db.ref('users/'+u.uid+'/cfg'),function(x){var v=x.val()||{},c=cfg0();for(var k in v)c[k]=v[k];D.cfg=c;ajustes();refrescar()});
+  oir(bajas,db.ref('users/'+u.uid+'/device'),function(x){
+    soltarCaja();caja=null;
+    if(x.val())conectar(x.val());else{etapa('vincular');$('vCod').value=''}
+  },function(){$('cargTxt').textContent='No se pudo leer tu cuenta. Recargá la página.'});
+}
+function vincular(cod){
+  var err=$('vErr');err.textContent='';
+  if(!/^\d{6}$/.test(cod)){err.textContent='El código tiene 6 números.';return}
+  $('vBtn').disabled=true;
+  db.ref('pairCodes/'+cod).once('value').then(function(x){
+    var v=x.val();if(!v||v.exp<ahora())throw{m:'Ese código no existe o venció. Fijate el que muestra la pantalla ahora.'};
+    return db.ref('devices/'+v.dev).update({owner:yo.uid,pairTry:cod}).then(function(){return db.ref('users/'+yo.uid+'/device').set(v.dev)});
+  }).then(function(){aviso('Caja vinculada')}).catch(function(e){err.textContent=e.m||'No se pudo vincular. Esperá el próximo código y probá de nuevo.'}).then(function(){$('vBtn').disabled=false});
+}
+function desvincular(){
+  var id=caja;
+  db.ref('devices/'+id).update({owner:null,pairTry:null}).catch(function(){}).then(function(){return db.ref('users/'+yo.uid+'/device').remove()}).then(function(){aviso('Caja desvinculada')});
 }
 
 /* ---------- cálculos ---------- */
@@ -489,44 +528,44 @@ function modelo(){
 /* ---------- En vivo ---------- */
 var claveAcc='';
 function pintar(forzar){
-  var s=D.st,c=D.cfg,now=Date.now(),on=s.online;
+  var s=D.st,c=D.cfg,now=ahora(),on=s.online;
   $('conex').className='conex'+(on?'':' off');
-  $('conexTxt').textContent=on?'FOCO-01 conectada':'FOCO-01 sin conexión';
+  $('conexTxt').textContent=s.name+(on?' conectada':' sin conexión');
   $('aviso').className='aviso'+(on?'':' on');
   $('ajCon').textContent=on?'Conectada':'Sin conexión';
-  $('simRed').textContent=on?'Desconectar':'Reconectar';
   var T=$('tiempo'),E=$('estado'),total=30,lleno=0,pie='';
   if(s.phase==='libre'){
     E.className='estado';$('estadoTxt').textContent='Libre';T.textContent='Lista';T.className='tiempo txt';
     pie=s.last==='completa'?'Sesión completa. Elegí la próxima cuando quieras.':'Elegí cuánto tiempo querés estar sin el celular.';
   }else if(s.phase==='esperando'){
-    var r=(s.waitUntil-now)/1000;E.className='estado esp';$('estadoTxt').textContent='Esperando el celular';
+    var r=(s.until-now)/1000;E.className='estado esp';$('estadoTxt').textContent='Esperando el celular';
     T.innerHTML=reloj(r).replace(/:/g,'<i class="dp"></i>');T.className='tiempo';lleno=Math.ceil(r/30*total);
     pie='Dejá el celular y tocá el botón. Si no, la tapa se cierra sola al terminar la cuenta.';
   }else if(s.phase==='cerrando'){
-    var q=(s.closeAt-now)/1000;E.className='estado cer';$('estadoTxt').textContent='Cerrando';
+    var q=(s.until-now)/1000;E.className='estado cer';$('estadoTxt').textContent='Cerrando';
     T.textContent=q>0?String(Math.ceil(q)):'···';T.className='tiempo';lleno=q>0?Math.ceil(q/3*total):0;
     pie=q>0?'La tapa baja en '+Math.ceil(q)+' s. Sacá las manos.':'La tapa está bajando.';
   }else{
-    var f=(s.releaseAt-now)/1000;E.className='estado bloq';$('estadoTxt').textContent='Bloqueada';
+    var f=(s.until-now)/1000;E.className='estado bloq';$('estadoTxt').textContent='Bloqueada';
     T.innerHTML=reloj(f).replace(/:/g,'<i class="dp"></i>');T.className='tiempo';lleno=Math.ceil(f/s.planned*total);
-    pie='Termina a las '+hhmm(s.releaseAt)+' · sesión de '+dur(s.planned);
+    pie='Termina a las '+hhmm(s.until)+' · sesión de '+dur(s.planned);
   }
   puntos($('barra'),total,lleno);$('pie').textContent=pie;
-  document.title=(s.phase==='bloqueada'?reloj((s.releaseAt-now)/1000)+' · ':'')+'FOCO panel web';
+  document.title=(s.phase==='bloqueada'?reloj((s.until-now)/1000)+' · ':'')+'FOCO panel web';
 
   var abierta=s.lid==='abierta',dentro=s.phase==='bloqueada'||s.phase==='cerrando';
+  $('ajNom').textContent=s.name;
   $('dTapa').textContent=s.phase==='cerrando'&&s.down?'bajando':abierta?'abierta':'cerrada';
   $('dTraba').textContent=s.locked?'puesta':'libre';$('lTraba').className=s.locked?'r':'';
   $('dCel').textContent=dentro?'adentro':'afuera';
-  if(M)M.set(abierta,s.locked,s.phase==='libre'?0:dentro?1:.3,s.phase==='libre'?'LISTA':s.phase==='esperando'?reloj((s.waitUntil-now)/1000):s.phase==='cerrando'?'CIERRA':reloj((s.releaseAt-now)/1000));
+  if(M)M.set(abierta,s.locked,s.phase==='libre'?0:dentro?1:.3,s.phase==='libre'?'LISTA':s.phase==='esperando'?reloj((s.until-now)/1000):s.phase==='cerrando'?'CIERRA':reloj((s.until-now)/1000));
   // hoy
-  var hoy=(minPorDia()[dkey(now)]||0)+(s.phase==='bloqueada'?Math.floor((now-s.startAt)/6e4):0);
+  var hoy=(minPorDia()[dkey(now)]||0)+(s.phase==='bloqueada'?Math.max(0,Math.floor((now-s.startAt)/6e4)):0);
   $('hoyMin').textContent=hoy;$('hoyDe').textContent='de '+c.goal+' min';
   $('hoyMeta').textContent=hoy>=c.goal?'Meta cumplida':'Faltan '+(c.goal-hoy)+' min';
   puntos($('hoyBarra'),30,Math.min(30,Math.round(hoy/c.goal*30)));
 
-  var k=[s.phase,on,s.lid,c.pick,c.custom,c.demo,s.mas,s.down].join('|');
+  var k=[s.phase,on,s.lid,c.pick,c.custom,c.demo,s.mas,s.down,s.ruido].join('|');
   if(k!==claveAcc||forzar){claveAcc=k;acciones();ultimos()}
 }
 function acciones(){
@@ -548,13 +587,14 @@ function acciones(){
     h+='<p class="nota">En cuanto la tapa llegue abajo entra la traba y arranca tu sesión.</p>';
   }else{
     h+='<div class="dos"><button class="btn sec" data-ext="300"'+off+'>Sumar 5 min</button><button class="btn sec" data-ext="900"'+off+'>Sumar 15 min</button></div>';
+    h+='<button class="btn sec" data-cmd="ruido" aria-pressed="'+!!s.ruido+'"'+off+'>Ruido de concentración: '+(s.ruido?'sí':'no')+'</button>';
     h+='<button class="btn rojo" id="hold"'+off+'><i class="llen"></i><span>Mantené 3 s para desbloquear</span></button>';
     h+='<p class="nota">En una emergencia, pasá la tarjeta por la ventana de la caja.</p>';
   }
   A.innerHTML=h;
 }
 function ultimos(){
-  var h='';D.logs.slice().sort(function(a,b){return b.t-a.t}).slice(0,4).forEach(function(l){h+='<li><time>'+hhmm(l.t)+'</time><span>'+l.d+'</span></li>'});
+  var h='';D.logs.slice().sort(function(a,b){return b.t-a.t}).slice(0,4).forEach(function(l){h+='<li><time>'+hhmm(l.t)+'</time><span>'+esc(l.d)+'</span></li>'});
   $('ult').innerHTML=h||'<li><time></time><span>Todavía no pasó nada.</span></li>';
 }
 $('acciones').addEventListener('click',function(e){
@@ -563,12 +603,13 @@ $('acciones').addEventListener('click',function(e){
   else if(b.dataset.cus){c.custom=Math.min(240,Math.max(5,Math.round(c.custom/5)*5+ +b.dataset.cus));guardar();pintar()}
   else if(b.dataset.ext)enviar('extend',+b.dataset.ext);
   else if(b.dataset.cmd==='start')enviar('start',c.pick||c.custom*60);
-  else if(b.dataset.cmd==='lid')enviar('lid',D.st.lid==='abierta'?'cerrada':'abierta');
+  else if(b.dataset.cmd==='lid')enviar('lid',D.st.lid==='abierta'?0:1);
+  else if(b.dataset.cmd==='ruido')enviar('ruido',D.st.ruido?0:1);
   else if(b.dataset.cmd)enviar(b.dataset.cmd);
 });
 $('acciones').addEventListener('input',function(e){if(e.target.id!=='cus')return;var v=Math.min(240,Math.max(1,parseInt(e.target.value)||0));if(!v)return;
   D.cfg.custom=v;guardar();var b=document.querySelector('[data-cmd="start"]');if(b)b.textContent='Iniciar '+v+' min';
-  var s=D.st,c=D.cfg;claveAcc=[s.phase,s.online,s.lid,c.pick,c.custom,c.demo,s.mas,s.down].join('|')});
+  var s=D.st,c=D.cfg;claveAcc=[s.phase,s.online,s.lid,c.pick,c.custom,c.demo,s.mas,s.down,s.ruido].join('|')});
 /* mantener apretado */
 var hIni=0,hRaf=0;
 function hTxt(t){var x=document.querySelector('#hold span');if(x)x.textContent=t}
@@ -576,18 +617,16 @@ function hFin(completo){if(!hIni)return;hIni=0;cancelAnimationFrame(hRaf);var f=
   if(completo!==true)aviso('Soltaste antes. Mantené apretado los 3 segundos.')}
 function hSoltar(){hFin(false)}
 function hPaso(){var f=document.querySelector('#hold .llen');if(!f||!hIni)return;var p=(Date.now()-hIni)/HOLD;f.style.transform='scaleX('+Math.min(1,p)+')';hTxt('Seguí apretando · '+Math.max(1,Math.ceil(3-p*3)));
-  if(p>=1){hFin(true);$('dlgP').textContent='Quedan '+reloj((D.st.releaseAt-Date.now())/1000)+'. La sesión se guarda como anticipada.';$('dlg').showModal();return}
+  if(p>=1){hFin(true);preguntar('¿Desbloquear antes de tiempo?','Quedan '+reloj((D.st.until-ahora())/1000)+'. La sesión se guarda como anticipada.','Seguir en foco','Desbloquear',function(){enviar('unlock')});return}
   hRaf=requestAnimationFrame(hPaso)}
 function hEmpezar(e){var b=e.target.closest&&e.target.closest('#hold');if(!b||b.disabled||hIni)return;if(e.type==='keydown'&&e.key!==' '&&e.key!=='Enter')return;e.preventDefault();hIni=Date.now();hPaso()}
 $('acciones').addEventListener('pointerdown',hEmpezar);$('acciones').addEventListener('keydown',hEmpezar);
 ['pointerup','pointercancel','pointerleave','keyup','blur'].forEach(function(ev){$('acciones').addEventListener(ev,hSoltar,true)});
 $('acciones').addEventListener('contextmenu',function(e){if(e.target.closest('#hold'))e.preventDefault()});
+var alSi=null;
+function preguntar(t,p,no,si,fn){$('dlgT').textContent=t;$('dlgP').textContent=p;$('dlgNo').textContent=no;$('dlgSi').firstElementChild.textContent=si;alSi=fn;$('dlg').showModal()}
 $('dlgNo').onclick=function(){$('dlg').close()};
-$('dlgSi').onclick=function(){$('dlg').close();enviar('unlock')};
-
-$('simRfid').onclick=function(){enviar('rfid');if(D.st.phase==='libre'&&!D.st.last)aviso('Tarjeta leída')};
-$('simRed').onclick=function(){D.st.online=!D.st.online;guardar();pintar(true)};
-$('simSalto').onclick=function(){var s=D.st;if(s.phase!=='bloqueada'){aviso('No hay una sesión bloqueada');return}s.releaseAt=Date.now()+10000;guardar();pintar()};
+$('dlgSi').onclick=function(){$('dlg').close();if(alSi)alSi()};
 
 /* ---------- Historial ---------- */
 function historial(){
@@ -595,7 +634,7 @@ function historial(){
   var L=D.logs.filter(function(l){return(!tp||l.k===tp)&&(!fe||dkey(l.t)===fe)}).sort(function(a,b){return b.t-a.t});
   L.forEach(function(l){var k=dkey(l.t);
     if(k!==dia){if(dia)h+='</ul>';dia=k;var d=new Date(l.t);h+='<div class="dia rot">'+(k===dkey(Date.now())?'Hoy · ':'')+DIAS[d.getDay()]+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'</div><ul class="log">'}
-    h+='<li><time>'+hhmm(l.t)+'</time><span class="tp '+l.k+'">'+TIPOS[l.k]+'</span><span class="dt">'+l.d+'</span></li>'});
+    h+='<li><time>'+hhmm(l.t)+'</time><span class="tp '+esc(l.k)+'">'+esc(TIPOS[l.k]||l.k)+'</span><span class="dt">'+esc(l.d)+'</span></li>'});
   $('logLista').innerHTML=L.length?h+'</ul>':'<p class="vacio">No hay eventos con ese filtro. Probá con otro tipo o sacá la fecha.</p>';
 }
 $('fTipo').onchange=historial;$('fFecha').onchange=historial;
@@ -633,16 +672,35 @@ $('v-metas').addEventListener('click',function(e){var b=e.target.closest('button
   c[k]=Math.min(lim[1],Math.max(lim[0],c[k]+ +b.dataset.d));guardar();metas();pintar()});
 
 /* ---------- Ajustes ---------- */
-function ajustes(){var c=D.cfg;$('ajUid').textContent=c.uid;$('ajVol').value=c.volume;$('ajVolV').textContent=c.volume;$('ajDemo').checked=c.demo;
-  var hay=D.sessions.some(function(x){return x.ej})||D.logs.some(function(x){return x.ej});
-  document.querySelectorAll('[data-ej]').forEach(function(el){el.style.display=hay?'':'none'})}
-function tema(){var t=D.cfg.tema==='claro'?'claro':'oscuro';document.documentElement.setAttribute('data-tema',t);
+function mostrar(id,v){var e=$(id);if(document.activeElement===e&&e.matches(':active'))return;e.value=v;$(id+'V').textContent=v}
+function ajustes(){var s=D.st,off=!s.online;$('ajUid').textContent=s.learning?'Acercala':s.card?s.card.replace(/:/g,' '):'Ninguna';mostrar('ajVol',s.vol);mostrar('ajVolR',s.volRuido);
+  $('ajRuido').checked=!!s.ruido;$('ajDemo').checked=D.cfg.demo;
+  ['ajVol','ajVolR','ajRuido'].forEach(function(i){$(i).disabled=off});$('ajTarj').disabled=off||s.phase!=='libre'||!!s.learning}
+var temaAct;try{temaAct=localStorage.getItem('foco.tema')}catch(e){}
+function tema(){var t=temaAct==='claro'?'claro':'oscuro';document.documentElement.setAttribute('data-tema',t);
   document.querySelectorAll('[data-tema]').forEach(function(b){if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.tema===t)});if(M)M.tema(t==='claro')}
-$('v-ajustes').addEventListener('click',function(e){var b=e.target.closest('button[data-tema]');if(!b)return;D.cfg.tema=b.dataset.tema;guardar();tema()});
-$('ajVol').oninput=function(){D.cfg.volume=+this.value;$('ajVolV').textContent=this.value;guardar()};
+$('v-ajustes').addEventListener('click',function(e){var b=e.target.closest('button[data-tema]');if(!b)return;temaAct=b.dataset.tema;try{localStorage.setItem('foco.tema',temaAct)}catch(e){}tema()});
+[['ajVol','vol'],['ajVolR','volRuido']].forEach(function(x){var e=$(x[0]);
+  e.oninput=function(){$(x[0]+'V').textContent=this.value};
+  e.onchange=function(){D.st[x[1]]=+this.value;enviar(x[1],+this.value)}});
+$('ajRuido').onchange=function(){enviar('ruido',this.checked?1:0)};
 $('ajDemo').onchange=function(){D.cfg.demo=this.checked;if(!this.checked&&D.cfg.pick===30)D.cfg.pick=1500;guardar();pintar();aviso(this.checked?'Modo demo activado':'Modo demo desactivado')};
-$('ajTarj').onclick=function(){var h='';for(var i=0;i<4;i++)h+=(i?' ':'')+p2(Math.floor(Math.random()*256).toString(16).toUpperCase());D.cfg.uid=h.replace(/\b(\w)\b/g,'0$1');guardar();ajustes();aviso('Tarjeta registrada (simulada)')};
-$('ajBorrar').onclick=function(){D.sessions=D.sessions.filter(function(x){return!x.ej});D.logs=D.logs.filter(function(x){return!x.ej});guardar();ajustes();pintar(true);aviso('Datos de ejemplo borrados')};
+$('ajTarj').onclick=function(){enviar('card');aviso('Acercá la tarjeta a la ventana de la caja')};
+$('ajDesv').onclick=function(){if(D.st.online&&D.st.phase!=='libre'){aviso('Esperá a que termine la sesión');return}
+  preguntar('¿Desvincular la caja?','Deja de responder a tu cuenta y vuelve a mostrar un código. Tu historial se conserva.','Cancelar','Desvincular',desvincular)};
+$('ajSalir').onclick=$('vSalir').onclick=function(){au.signOut()};
+
+/* ---------- entrar y vincular ---------- */
+var nueva=false,ERR={'auth/invalid-credential':'El email o la contraseña no coinciden.','auth/wrong-password':'El email o la contraseña no coinciden.','auth/user-not-found':'El email o la contraseña no coinciden.','auth/invalid-email':'Ese email no parece válido.','auth/missing-password':'Falta la contraseña.','auth/email-already-in-use':'Ya hay una cuenta con ese email. Probá entrar.','auth/weak-password':'La contraseña necesita al menos 6 caracteres.','auth/too-many-requests':'Muchos intentos seguidos. Esperá unos minutos.','auth/network-request-failed':'No hay conexión a internet.','auth/unauthorized-domain':'Falta autorizar este sitio en Firebase (Authentication, Configuración, Dominios autorizados).','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Permitila y probá de nuevo.'};
+function errEntrar(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;$('eErr').textContent=ERR[e.code]||'No se pudo entrar ('+e.code+').'}
+function modoEntrar(){$('eT').textContent=nueva?'Crear cuenta':'Entrar';$('eBtn').textContent=nueva?'Crear cuenta':'Entrar';$('eModo').textContent=nueva?'Ya tengo cuenta':'Crear una cuenta';$('eOlvido').hidden=nueva;$('eClave').autocomplete=nueva?'new-password':'current-password';$('eErr').textContent=''}
+$('eModo').onclick=function(){nueva=!nueva;modoEntrar()};
+$('fEntrar').onsubmit=function(e){e.preventDefault();$('eErr').textContent='';var b=$('eBtn');b.disabled=true;
+  au[nueva?'createUserWithEmailAndPassword':'signInWithEmailAndPassword']($('eMail').value.trim(),$('eClave').value).then(function(){$('eClave').value=''}).catch(errEntrar).then(function(){b.disabled=false})};
+$('eGoogle').onclick=function(){$('eErr').textContent='';au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(errEntrar)};
+$('eOlvido').onclick=function(){var m=$('eMail').value.trim();if(!m){$('eErr').textContent='Escribí tu email arriba y volvé a tocar.';return}
+  au.sendPasswordResetEmail(m).then(function(){aviso('Si hay una cuenta con ese email, te llega un enlace')}).catch(errEntrar)};
+$('fVincular').onsubmit=function(e){e.preventDefault();vincular($('vCod').value.replace(/\D/g,''))};
 
 /* ---------- navegación y avisos ---------- */
 var VISTAS=['en-vivo','historial','estadisticas','metas','ajustes'];
@@ -652,7 +710,16 @@ function ruta(){var v=location.hash.slice(1);if(VISTAS.indexOf(v)<0)v='en-vivo';
   ajustes();if(M)M.medir();if(v==='historial')historial();if(v==='estadisticas')stats();if(v==='metas')metas();window.scrollTo(0,0)}
 var tT;function aviso(t){var el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(tT);tT=setTimeout(function(){el.className='toast'},2600)}
 
-cargar();M=modelo();tema();ruta();pintar(true);
+function refrescar(){if(!caja)return;pintar(false);ultimos();var v=location.hash.slice(1);if(v==='historial')historial();if(v==='estadisticas')stats();if(v==='metas')metas()}
+
+M=modelo();tema();modoEntrar();ruta();pintar(true);
+if(!window.firebase){$('cargTxt').textContent='No se pudo cargar. Revisá tu conexión y recargá.'}
+else{
+  firebase.initializeApp(FB);au=firebase.auth();db=firebase.database();au.languageCode='es';
+  db.ref('.info/serverTimeOffset').on('value',function(x){desfase=x.val()||0});
+  db.ref('.info/connected').on('value',function(x){enRed=!!x.val()});
+  au.onAuthStateChanged(cambioCuenta);
+}
 window.addEventListener('hashchange',ruta);
 setInterval(tic,250);
 })();
