@@ -86,7 +86,8 @@ h1{font:800 44px/1 var(--puntos);letter-spacing:.02em}
 [data-etapa="lista"] #v-inicio.on{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr);height:100vh;height:100dvh;overflow:hidden}
 .modelo{position:relative;min-width:0;min-height:0;transition:opacity .3s}
 .modelo canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.modelo.sin canvas{display:none}
+.modelo.sin canvas,.modelo.sin .enl{display:none}
+.modelo .enl{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap}
 .sinred .modelo{opacity:.4}
 .lado{container-type:inline-size;min-width:0;display:flex;flex-direction:column;padding:27vh clamp(24px,4vw,72px) 24px 8px}
 .estado{display:flex;align-items:center;gap:10px;font-size:16px}
@@ -164,10 +165,13 @@ dialog p{color:var(--gris);margin-bottom:20px}
   [data-etapa]:not([data-etapa="lista"]) .riel .ico{display:none}
   .vista,.puerta{padding-top:60px}
   [data-etapa="lista"] #v-inicio.on{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .modelo{z-index:1}
   .lado{display:block;min-height:350px;padding:0 20px max(16px,env(safe-area-inset-bottom))}
   .tiempo{font-size:min(33cqw,19vh);margin-top:10px}
   .tiempo.h{font-size:min(26cqw,19vh)}
   .barra{margin-top:16px}.pie{margin-top:12px}
+  .modelo .enl{left:auto;right:20px;bottom:-2px;transform:none}
+  .estado{min-height:44px}.tiempo{margin-top:0}
   .acciones{margin-top:18px;gap:6px}
   .chips{margin-bottom:4px}
   .hoja{padding-top:84px}
@@ -222,7 +226,7 @@ dialog p{color:var(--gris);margin-bottom:20px}
 
 <main>
 <section class="vista" id="v-inicio" aria-label="Inicio">
-  <div class="modelo" id="modelo"><canvas id="c3d" role="img" aria-label="La caja en 3D"></canvas></div>
+  <div class="modelo" id="modelo"><canvas id="c3d" tabindex="0" role="img" aria-label="La caja en 3D"></canvas><button class="enl" id="dentro" aria-pressed="false">Ver por dentro</button></div>
   <div class="lado">
     <div class="estado" id="estado" role="status"><span class="pt"></span><span id="estadoTxt"></span></div>
     <div class="tiempo" id="tiempo"></div>
@@ -286,7 +290,7 @@ var $=function(id){return document.getElementById(id)};
 var FB={apiKey:'AIzaSyDGHkIckKICrQ9XQ894Gu85-rv5UyY-0Bo',authDomain:'foco-231dd.firebaseapp.com',databaseURL:'https://foco-231dd-default-rtdb.firebaseio.com',projectId:'foco-231dd',appId:'1:806224852829:web:40572683b3373945111ab4'};
 var MANTENE='Mantené 3 s para abrir', HOLD=3000, VIVA=40000, RESPUESTA=8000; // VIVA: la caja avisa cada 15 s; sin avisos por 40 s está desconectada
 var DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
-var GRADOS=105, TAPA_MS=1575, TRABA_MS=450; // recorrido y velocidad de los servos (include/config.h del firmware: 15 ms por grado)
+var GRADOS=105, TAPA_MS=1575, TRABA_MS=450, VUELTA=32000; // recorrido y velocidad de los servos (include/config.h del firmware: 15 ms por grado)
 
 /* ---------- datos ---------- */
 function p2(n){return (n<10?'0':'')+n}
@@ -384,7 +388,7 @@ function minDe(x){return Math.max(1,Math.round((x.end-x.start)/6e4))}
 function minPorDia(){var m={};D.sessions.forEach(function(x){var k=dkey(x.start);m[k]=(m[k]||0)+minDe(x)});return m}
 function puntos(el,n,lleno){var h='';for(var i=0;i<n;i++)h+='<span'+(i<lleno?' class="on"':'')+'></span>';el.innerHTML=h}
 
-/* ---------- modelo 3D de la caja: las piezas impresas (modelo.bin, sale de los STL), en mm ÷ 100 ---------- */
+/* ---------- modelo 3D de la caja: las piezas impresas (modelo.bin, sale de los STL) y los componentes (componentes.bin), en mm ÷ 100 ---------- */
 var M=null;
 function modelo(){
   var cv=$('c3d'),cont=$('modelo'),T=window.THREE,rd;
@@ -392,13 +396,13 @@ function modelo(){
   try{rd=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true})}catch(e){cont.className='modelo sin';return null}
   rd.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
   var esc=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.1,60);
-  esc.add(new T.HemisphereLight(0xffffff,0xa0a0a0,.95));var sol=new T.DirectionalLight(0xffffff,.42);sol.position.set(3,5,4);esc.add(sol);
+  esc.add(new T.HemisphereLight(0xffffff,0x8a8a8a,.78));var sol=new T.DirectionalLight(0xffffff,.46);esc.add(sol);
   var mB=new T.MeshStandardMaterial({color:0xe6e6e4,roughness:.9,flatShading:true}),mN=new T.MeshStandardMaterial({color:0x141414,roughness:.5,flatShading:true}),
-      mG=new T.MeshStandardMaterial({color:0x2c2c2c,roughness:.6}),
-      mV=new T.MeshStandardMaterial({color:0x222222,roughness:.1,transparent:true,opacity:.3,depthWrite:false}),
-      mC=new T.MeshStandardMaterial({color:0x0b0b0b,roughness:.3,transparent:true}),
+      mV=new T.MeshStandardMaterial({color:0x222222,roughness:.1,transparent:true,opacity:.14,depthWrite:false}),
+      mM=new T.MeshStandardMaterial({color:0xe6e6e4,roughness:.9,flatShading:true}), // carcasa del módulo: se puede volver transparente
+      mK=new T.MeshStandardMaterial({vertexColors:true,roughness:.55}),mX=new T.MeshStandardMaterial({vertexColors:true,roughness:.5}),
+      mC=new T.MeshStandardMaterial({vertexColors:true,roughness:.3,transparent:true}),
       mL=new T.LineBasicMaterial({color:0x7d7d7d}),mLed=new T.MeshBasicMaterial({color:0x666666});
-  function caja(w,h,d,x,y,z,m,p){var g=new T.BoxGeometry(w,h,d),o=new T.Mesh(g,m);o.position.set(x,y,z);o.add(new T.LineSegments(new T.EdgesGeometry(g),mL));(p||esc).add(o);return o}
   function cartel(w,h,cw,ch){var c=document.createElement('canvas');c.width=cw;c.height=ch;var tx=new T.CanvasTexture(c),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,transparent:true}));o.rotation.x=-Math.PI/2;o.userData={c:c,tx:tx};return o}
   // Bisagra: eje a Y 137,4 y Z 69 de los planos. La tapa gira alrededor de este grupo
   var EY=.74,EZ=-.674,eje=new T.Group();eje.position.set(0,EY,EZ);esc.add(eje);
@@ -406,44 +410,67 @@ function modelo(){
     for(i=0;i<f.length;i++)f[i]=q[i]/1e4;o+=d.v*6;var pos=new T.BufferAttribute(f,3);
     g.setAttribute('position',pos);g.setIndex(new T.BufferAttribute(new Uint16Array(b,o,d.t*3),1));o+=d.t*6;
     e.setAttribute('position',pos);e.setIndex(new T.BufferAttribute(new Uint16Array(b,o,d.a*2),1));o+=d.a*4;
-    var m=new T.Mesh(g,d.c==='negro'?mN:mB);m.add(new T.LineSegments(e,mL));
+    var m=new T.Mesh(g,d.c==='negro'?mN:d.n==='cuerpoM'||d.n==='tapaModulo'?mM:mB);m.add(new T.LineSegments(e,mL));
     if(d.n==='tapa'){m.position.set(0,-EY,-EZ);eje.add(m)}else esc.add(m);return o}
   fetch('modelo.bin').then(function(r){if(!r.ok)throw r.status;return r.arrayBuffer()}).then(function(b){
     var n=new Uint32Array(b,0,1)[0],o=4+n;JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))).forEach(function(d){o=pieza(b,o,d)});pedir()
   }).catch(function(){cont.className='modelo sin'});
-  // electrónica que se ve por la ventana
-  caja(.7,.016,.9,.76,.148,0,mG);                    // placa perforada
-  caja(.283,.05,.515,.89,.26,-.2,mN);               // ESP32
-  caja(.21,.04,.21,.61,.2,.15,mN);                   // DFPlayer
-  caja(.354,.016,.335,.662,.638,-.4675,mG);          // pantalla
-  var oled=cartel(.3,.15,256,128);oled.position.set(.662,.648,-.4675);oled.renderOrder=2;esc.add(oled); // se dibuja después del acrílico: emite luz
+  // Componentes: placas, módulos, servos, parlante, cables y celular. Los que se mueven van en su propio eje
+  var G={};['fijo','pasador','brazoTraba','brazoTapa','celular'].forEach(function(n){G[n]=new T.Group();esc.add(G[n])});G.tapa=eje;
+  G.brazoTraba.position.set(.578,.616,.4);G.brazoTapa.position.set(.33,.52,-.56);G.celular.visible=false;
+  fetch('componentes.bin').then(function(r){if(!r.ok)throw r.status;return r.arrayBuffer()}).then(function(b){
+    var n=new Uint32Array(b,0,1)[0],o=4+n;function sig(k){var a=o;o+=k+(4-k%4)%4;return a}
+    JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))).forEach(function(d){var g=new T.BufferGeometry(),q=new Int16Array(b,sig(d.v*6),d.v*3),f=new Float32Array(d.v*3),i;for(i=0;i<f.length;i++)f[i]=q[i]/1e4;
+      g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(b,sig(d.v*4),d.v*4),4,true));
+      g.setAttribute('color',new T.BufferAttribute(new Uint8Array(b,sig(d.v*4),d.v*4),4,true));
+      var u=sig(d.x?d.v*4:0);if(d.x)g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(b,u,d.v*2),2,true));
+      g.setIndex(new T.BufferAttribute(new Uint16Array(b,sig(d.t*6),d.t*3),1));G[d.n].add(new T.Mesh(g,d.n==='celular'?mC:d.x?mX:mK))});pedir()}).catch(function(){});
+  new T.TextureLoader().load('componentes.webp',function(t){t.anisotropy=4;mX.map=t;mX.needsUpdate=true;pedir()});
+  var Y=new T.Vector3(0,1,0),va=new T.Vector3(),vb=new T.Vector3();
+  function varilla(radio,m){var o=new T.Mesh(new T.CylinderGeometry(radio,radio,1,10),m);esc.add(o);return o}
+  var vTraba=varilla(.006,new T.MeshStandardMaterial({color:0xc9cdd2,roughness:.4})),vTapa=varilla(.015,mN);
+  function entre(o,a,b){o.position.copy(a).add(b).multiplyScalar(.5);b.sub(a);o.scale.y=b.length();o.quaternion.setFromUnitVectors(Y,b.normalize())}
+  var oled=cartel(.294,.147,256,128);oled.position.set(.662,.662,-.4425);oled.renderOrder=2;esc.add(oled); // se dibuja después del acrílico: emite luz
   var vid=new T.Mesh(new T.BoxGeometry(.596,.03,1.266),mV);vid.position.set(.72,.735,0);esc.add(vid); // acrílico humo
   var pas=new T.Mesh(new T.CylinderGeometry(.02,.02,.26,20),mLed);pas.rotation.z=Math.PI/2;esc.add(pas); // pasador de la traba
-  pas.position.set(.45,.66,.405);
-  var cel=caja(1.5,.08,.74,-.54,.36,0,mC);
+  pas.position.set(.46,.66,.405);
   var som=cartel(4.2,2.7,256,160);som.position.y=-.002;esc.add(som);
   function dibSombra(claro){var c=som.userData.c,x=c.getContext('2d');x.clearRect(0,0,256,160);var g=x.createRadialGradient(128,80,10,128,80,120);
     g.addColorStop(0,claro?'rgba(0,0,0,.22)':'rgba(255,255,255,.13)');g.addColorStop(1,claro?'rgba(0,0,0,0)':'rgba(255,255,255,0)');x.fillStyle=g;x.save();x.translate(0,24);x.scale(1,.7);x.fillRect(0,-40,256,240);x.restore();som.userData.tx.needsUpdate=true}
   var txtAct='';function dibOled(t){if(t===txtAct)return;txtAct=t;var x=oled.userData.c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.font='800 '+(t.length>5?62:78)+'px Doto, monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,70);oled.userData.tx.needsUpdate=true}
-  var ult='',p=0,meta=0,q=0,metaQ=0,giro=.55,R0=5.5,raf=0,t0=0,vacio=true,quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function dibujar(){eje.rotation.x=-p*GRADOS*Math.PI/180;pas.position.x=.45-.1*q;var e=p*p*(3-2*p),el=.42,R=R0*(1+.14*e),ty=.34+.42*e;
-    cam.position.set(R*Math.sin(giro)*Math.cos(el),ty+R*Math.sin(el),R*Math.cos(giro)*Math.cos(el));cam.lookAt(.06*Math.cos(giro),ty,0);rd.render(esc,cam)}
-  function hacia(v,m,d){return v<m?Math.min(m,v+d):Math.max(m,v-d)}
+  var ult='',p=0,meta=0,q=0,metaQ=0,v=0,metaV=0,giro=.55,alto=.42,R0=5.5,raf=0,t0=0,vacio=true,agarre=null,quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function mover(){ // lo que se mueve en la caja: tapa con su brazo, pasador con el suyo
+    var a=-p*GRADOS*Math.PI/180,x=.46-.1*q,c=Math.max(-.95,Math.min(.95,(x+.1-.578)/.14)),f=Math.acos(c);
+    eje.rotation.x=G.brazoTapa.rotation.x=a;pas.position.x=x;G.pasador.position.x=x-.36;G.brazoTraba.rotation.y=f;
+    entre(vTraba,va.set(.578+.14*Math.cos(f),.62,.4-.14*Math.sin(f)),vb.set(x+.1,.62,.405));
+    eje.updateMatrixWorld();G.brazoTapa.updateMatrixWorld();entre(vTapa,G.brazoTapa.localToWorld(va.set(0,-.06,.16)),eje.localToWorld(vb.set(.33,-.06,.16)))}
+  function dibujar(){mover();var e=p*p*(3-2*p),R=R0*(1+.14*e),ty=.34+.42*e,h=R*Math.cos(alto);
+    cam.position.set(h*Math.sin(giro),ty+R*Math.sin(alto),h*Math.cos(giro));cam.lookAt(0,ty,0);
+    sol.position.set(5*Math.sin(giro+.5),5,5*Math.cos(giro+.5)); // la luz acompaña a la vista: ningún lado queda a oscuras
+    rd.render(esc,cam)}
+  function hacia(a,b,d){return a<b?Math.min(b,a+d):Math.max(b,a-d)}
   function cuadro(){raf=0;var n=Date.now(),dt=Math.min(250,n-t0);t0=n;
-    p=quieto?meta:hacia(p,meta,dt/TAPA_MS);q=quieto?metaQ:hacia(q,metaQ,dt/TRABA_MS);if(p!==meta||q!==metaQ)pedir();dibujar()}
+    p=quieto?meta:hacia(p,meta,dt/TAPA_MS);q=quieto?metaQ:hacia(q,metaQ,dt/TRABA_MS);
+    if(v!==metaV){v=quieto?metaV:hacia(v,metaV,dt/400);mM.opacity=1-.88*v;mM.transparent=v>0;mM.depthWrite=v===0}
+    if(!agarre&&!quieto)giro+=dt*2*Math.PI/VUELTA;
+    if(cont.clientWidth&&(!quieto||p!==meta||q!==metaQ||v!==metaV))pedir();dibujar()} // fuera de Inicio no gasta
   function pedir(){if(!raf){if(!t0||Date.now()-t0>250)t0=Date.now();raf=requestAnimationFrame(cuadro)}}
   document.addEventListener('visibilitychange',function(){if(!document.hidden){p=meta;q=metaQ;pedir()}}); // al volver, la caja ya se movió
-  function medir(){var w=cont.clientWidth,h=cont.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;R0=5.1*Math.max(1,1.52/cam.aspect);cam.updateProjectionMatrix();pedir()}
+  function medir(){var w=cont.clientWidth,h=cont.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;R0=Math.max(6.1,7.9/cam.aspect);cam.updateProjectionMatrix();pedir()}
   if(window.ResizeObserver)new ResizeObserver(medir).observe(cont);else window.addEventListener('resize',medir);
-  var ax=null;cv.addEventListener('pointerdown',function(e){ax=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
-  cv.addEventListener('pointermove',function(e){if(ax===null)return;giro=Math.max(-1.1,Math.min(1.5,giro-(e.clientX-ax)*.008));ax=e.clientX;pedir()});
-  ['pointerup','pointercancel'].forEach(function(k){cv.addEventListener(k,function(){ax=null;cv.style.cursor='grab'})});
+  $('dentro').onclick=function(){metaV=metaV?0:1;this.setAttribute('aria-pressed',!!metaV);this.textContent=metaV?'Ver por fuera':'Ver por dentro';pedir()};
+  // Se puede girar para cualquier lado, también desde arriba y desde abajo. Al soltar sigue girando sola
+  function rotar(x,y){giro-=x;alto=Math.max(-1.45,Math.min(1.5,alto+y));pedir()}
+  cv.addEventListener('pointerdown',function(e){if(agarre)return;agarre={i:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',function(e){if(!agarre||agarre.i!==e.pointerId)return;rotar((e.clientX-agarre.x)*.008,(e.clientY-agarre.y)*.008);agarre.x=e.clientX;agarre.y=e.clientY});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(k){cv.addEventListener(k,function(e){if(agarre&&agarre.i===e.pointerId){agarre=null;cv.style.cursor='grab';pedir()}})});
+  cv.addEventListener('keydown',function(e){var d={ArrowLeft:[.15,0],ArrowRight:[-.15,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]}[e.key];if(d){e.preventDefault();rotar(d[0],d[1])}});
   dibSombra(false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){txtAct='';ult='';pedir()});medir();
   return {medir:medir,tema:function(claro){dibSombra(claro);pedir()},
     vaciar:function(){vacio=true;ult=''},
     // apertura: 0 cerrada, 1 abierta. El primer estado que llega se muestra de una, sin animar
     set:function(apertura,trabada,celu,txt){var k=[apertura,trabada,celu,txt].join();if(k===ult)return;ult=k;meta=apertura;metaQ=trabada?1:0;if(vacio){p=meta;q=metaQ}vacio=false;
-      mLed.color.set(trabada?0xD71921:0x666666);cel.visible=celu>0;mC.opacity=celu;dibOled(txt);pedir()}};
+      mLed.color.set(trabada?0xD71921:0x666666);G.celular.visible=celu>0;mC.opacity=celu;dibOled(txt);pedir()}};
 }
 
 /* ---------- Inicio ---------- */
