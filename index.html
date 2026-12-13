@@ -474,7 +474,7 @@ function minPorDia(){var m={};D.sessions.forEach(function(x){var k=dkey(x.start)
 function lunes(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
 function puntos(el,n,lleno){var h='';for(var i=0;i<n;i++)h+='<span'+(i<lleno?' class="on"':'')+'></span>';el.innerHTML=h}
 
-/* ---------- modelo 3D de la caja (medidas reales en mm ÷ 100) ---------- */
+/* ---------- modelo 3D de la caja: las piezas impresas (modelo.bin, sale de los STL), en mm ÷ 100 ---------- */
 var M=null;
 function modelo(){
   var cv=$('c3d'),cont=$('modelo'),T=window.THREE,rd;
@@ -483,29 +483,35 @@ function modelo(){
   rd.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
   var esc=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.1,60);
   esc.add(new T.HemisphereLight(0xffffff,0xa0a0a0,.95));var sol=new T.DirectionalLight(0xffffff,.42);sol.position.set(3,5,4);esc.add(sol);
-  var mB=new T.MeshStandardMaterial({color:0xf7f7f7,roughness:.9}),mN=new T.MeshStandardMaterial({color:0x141414,roughness:.5}),
+  var mB=new T.MeshStandardMaterial({color:0xe6e6e4,roughness:.9,flatShading:true}),mN=new T.MeshStandardMaterial({color:0x141414,roughness:.5,flatShading:true}),
       mG=new T.MeshStandardMaterial({color:0x2c2c2c,roughness:.6}),
-      mV=new T.MeshStandardMaterial({color:0x222222,roughness:.1,transparent:true,opacity:.45}),
+      mV=new T.MeshStandardMaterial({color:0x222222,roughness:.1,transparent:true,opacity:.3,depthWrite:false}),
       mC=new T.MeshStandardMaterial({color:0x0b0b0b,roughness:.3,transparent:true}),
       mL=new T.LineBasicMaterial({color:0x7d7d7d}),mLed=new T.MeshBasicMaterial({color:0x666666});
   function caja(w,h,d,x,y,z,m,p){var g=new T.BoxGeometry(w,h,d),o=new T.Mesh(g,m);o.position.set(x,y,z);o.add(new T.LineSegments(new T.EdgesGeometry(g),mL));(p||esc).add(o);return o}
   function cartel(w,h,cw,ch){var c=document.createElement('canvas');c.width=cw;c.height=ch;var tx=new T.CanvasTexture(c),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,transparent:true}));o.rotation.x=-Math.PI/2;o.userData={c:c,tx:tx};return o}
-  caja(3,.05,1.4,0,.025,0,mN);                       // base negra
-  caja(3,.67,.03,0,.385,.685,mB);caja(3,.67,.03,0,.385,-.685,mB); // frente y trasera
-  caja(.03,.67,1.34,-1.485,.385,0,mB);caja(.03,.67,1.34,1.485,.385,0,mB); // laterales
-  caja(.04,.67,1.34,.4,.385,0,mB);                   // tabique
-  caja(1.84,.03,1.34,-.54,.3,0,mB);                  // bandeja
-  caja(1.06,.03,1.34,.95,.62,0,mN);                  // placa de módulos
-  caja(.6,.02,.4,.95,.645,.3,mG);                    // lector RFID
-  var oled=cartel(.52,.26,256,128);oled.position.set(.95,.66,-.3);oled.material.transparent=false;esc.add(oled);
-  caja(1.08,.04,.1,.95,.74,.65,mB);caja(1.08,.04,.1,.95,.74,-.65,mB);caja(.08,.04,1.2,.46,.74,0,mB);caja(.08,.04,1.2,1.45,.74,0,mB); // marco
-  var vid=new T.Mesh(new T.BoxGeometry(.92,.03,1.2),mV);vid.position.set(.95,.745,0);esc.add(vid); // acrílico humo
-  var led=new T.Mesh(new T.CircleGeometry(.022,20),mLed);led.position.set(1.3,.36,.7005);esc.add(led);
-  var cel=caja(1.5,.08,.74,-.54,.355,0,mC);
-  var eje=new T.Group();eje.position.set(-.565,.72,-.7);esc.add(eje);caja(1.87,.04,1.39,0,.02,.695,mB,eje);
-  var marca=cartel(.9,.225,512,128);marca.position.set(0,.0415,.695);eje.add(marca);
+  // Bisagra: eje a Y 137,4 y Z 69 de los planos. La tapa gira alrededor de este grupo
+  var EY=.74,EZ=-.674,eje=new T.Group();eje.position.set(0,EY,EZ);esc.add(eje);
+  function pieza(b,o,d){var g=new T.BufferGeometry(),e=new T.BufferGeometry(),f=new Float32Array(d.v*3),q=new Int16Array(b,o,d.v*3),i;
+    for(i=0;i<f.length;i++)f[i]=q[i]/1e4;o+=d.v*6;var pos=new T.BufferAttribute(f,3);
+    g.setAttribute('position',pos);g.setIndex(new T.BufferAttribute(new Uint16Array(b,o,d.t*3),1));o+=d.t*6;
+    e.setAttribute('position',pos);e.setIndex(new T.BufferAttribute(new Uint16Array(b,o,d.a*2),1));o+=d.a*4;
+    var m=new T.Mesh(g,d.c==='negro'?mN:mB);m.add(new T.LineSegments(e,mL));
+    if(d.n==='tapa'){m.position.set(0,-EY,-EZ);eje.add(m)}else esc.add(m);return o}
+  fetch('modelo.bin').then(function(r){if(!r.ok)throw r.status;return r.arrayBuffer()}).then(function(b){
+    var n=new Uint32Array(b,0,1)[0],o=4+n;JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))).forEach(function(d){o=pieza(b,o,d)});pedir()
+  }).catch(function(){cont.className='modelo sin'});
+  // electrónica que se ve por la ventana
+  caja(.7,.016,.9,.76,.148,0,mG);                    // placa perforada
+  caja(.283,.05,.515,.89,.26,-.2,mN);               // ESP32
+  caja(.21,.04,.21,.61,.2,.15,mN);                   // DFPlayer
+  caja(.354,.016,.335,.662,.638,-.4675,mG);          // pantalla
+  var oled=cartel(.3,.15,256,128);oled.position.set(.662,.648,-.4675);oled.renderOrder=2;esc.add(oled); // se dibuja después del acrílico: emite luz
+  var vid=new T.Mesh(new T.BoxGeometry(.596,.03,1.266),mV);vid.position.set(.72,.735,0);esc.add(vid); // acrílico humo
+  var pas=new T.Mesh(new T.CylinderGeometry(.02,.02,.26,20),mLed);pas.rotation.z=Math.PI/2;esc.add(pas); // pasador de la traba
+  function trabar(t){pas.position.set(t?.35:.45,.66,.405)}trabar(false);
+  var cel=caja(1.5,.08,.74,-.54,.36,0,mC);
   var som=cartel(5.4,3.4,256,160);som.position.y=-.002;esc.add(som);
-  function dibMarca(){var c=marca.userData.c,x=c.getContext('2d');x.clearRect(0,0,512,128);x.fillStyle='#8a8a8a';x.font='800 104px Doto, monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('FOCO',256,70);marca.userData.tx.needsUpdate=true;pedir()}
   function dibSombra(claro){var c=som.userData.c,x=c.getContext('2d');x.clearRect(0,0,256,160);var g=x.createRadialGradient(128,80,10,128,80,120);
     g.addColorStop(0,claro?'rgba(0,0,0,.22)':'rgba(255,255,255,.13)');g.addColorStop(1,claro?'rgba(0,0,0,0)':'rgba(255,255,255,0)');x.fillStyle=g;x.save();x.translate(0,24);x.scale(1,.7);x.fillRect(0,-40,256,240);x.restore();som.userData.tx.needsUpdate=true}
   var txtAct='';function dibOled(t){if(t===txtAct)return;txtAct=t;var x=oled.userData.c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.font='800 '+(t.length>5?62:78)+'px Doto, monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,70);oled.userData.tx.needsUpdate=true}
@@ -520,9 +526,9 @@ function modelo(){
   var ax=null;cv.addEventListener('pointerdown',function(e){ax=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
   cv.addEventListener('pointermove',function(e){if(ax===null)return;giro=Math.max(-1.1,Math.min(1.5,giro-(e.clientX-ax)*.008));ax=e.clientX;pedir()});
   ['pointerup','pointercancel'].forEach(function(k){cv.addEventListener(k,function(){ax=null;cv.style.cursor='grab'})});
-  dibMarca();dibSombra(false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){txtAct='';dibMarca()});medir();
+  dibSombra(false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){txtAct='';ult='';pedir()});medir();
   return {medir:medir,tema:function(claro){dibSombra(claro);pedir()},
-    set:function(abierta,trabada,celu,txt){var k=[abierta,trabada,celu,txt].join();if(k===ult)return;ult=k;meta=abierta?1:0;led.material.color.set(trabada?0xD71921:0x666666);cel.visible=celu>0;mC.opacity=celu;dibOled(txt);pedir()}};
+    set:function(abierta,trabada,celu,txt){var k=[abierta,trabada,celu,txt].join();if(k===ult)return;ult=k;meta=abierta?1:0;mLed.color.set(trabada?0xD71921:0x666666);trabar(trabada);cel.visible=celu>0;mC.opacity=celu;dibOled(txt);pedir()}};
 }
 
 /* ---------- En vivo ---------- */
