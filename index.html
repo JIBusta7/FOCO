@@ -2,364 +2,274 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FOCO panel web</title>
-<meta name="claude:search" content="Panel web de FOCO, una caja conectada que guarda el celular durante un tiempo elegido. Desde acá se inicia una sesión, se ve un modelo 3D de la caja con la tapa abierta o cerrada, la cuenta regresiva y la traba, se extiende o se desbloquea, y se consultan historial, estadísticas, metas y ajustes. Estética brutalista en negro, blanco y rojo con tipografía de puntos, con modo oscuro y claro. Prototipo con caja simulada, temporizador de foco tipo pomodoro.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FOCO</title>
+<meta name="description" content="Panel de FOCO, una caja conectada que guarda el celular el tiempo que elijas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@500..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* Plan: una sola columna tipo instrumento (reloj de puntos arriba, plano vivo de la caja, acción principal al alcance del pulgar);
-   en escritorio se abre en dos columnas. Mundo único en negro: es la pantalla OLED de la caja llevada a la web. */
+/* Inicio: la caja en 3D ocupa la izquierda y a la derecha va solo lo que se usa en ese momento. Sin scroll.
+   Todo lo demás vive en el menú vertical o adentro de un desplegable. */
 :root{
   color-scheme:dark;
-  --fondo:#000; --panel:#0c0c0c; --linea:#2b2b2b; --gris:#8d8d8d; --tenue:#5a5a5a; --tinta:#fff; --rojo:#D71921;
+  --fondo:#000; --linea:#2b2b2b; --gris:#959595; --tenue:#5a5a5a; --tinta:#fff; --rojo:#D71921;
   --puntos:"Doto","Space Mono",ui-monospace,monospace; --mono:"Space Mono",ui-monospace,Menlo,monospace;
+  --riel:72px;
 }
+:root[data-tema="claro"]{color-scheme:light;--fondo:#f2f2f2;--linea:#cdcdcd;--gris:#555;--tenue:#9c9c9c;--tinta:#000}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{background:var(--fondo);color:var(--tinta);font:400 14px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;color:inherit}
+body{background:var(--fondo);color:var(--tinta);font:400 15px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--tinta);outline-offset:3px}
-:root[data-tema="claro"]{color-scheme:light;--fondo:#f2f2f2;--panel:#fff;--linea:#cdcdcd;--gris:#555;--tenue:#9c9c9c;--tinta:#000}
-.rot{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gris)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body data-etapa="cargando">
+h1{font:800 44px/1 var(--puntos);letter-spacing:.02em}
+.nota{font-size:14px;color:var(--gris);max-width:52ch}
 
-<style>
-.app{max-width:1080px;margin:0 auto;padding:0 20px 96px;min-height:100%}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--linea)}
+/* ---------- riel y menú vertical ---------- */
+.riel{position:fixed;z-index:5;left:0;top:0;bottom:0;width:var(--riel);border-right:1px solid var(--linea);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0 20px}
 .marca{font:900 30px/1 var(--puntos);letter-spacing:.04em;display:flex;align-items:baseline;gap:6px}
-.marca i{width:9px;height:9px;border-radius:50%;background:var(--rojo);display:inline-block}
-.conex{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gris);text-align:right}
-.conex b{width:8px;height:8px;border-radius:50%;background:var(--tinta);flex:none}
-.conex.off b{background:transparent;border:1px solid var(--rojo)}
-.conex.off{color:var(--tinta)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--fondo);border-top:1px solid var(--linea);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav a{flex:1;min-width:0;text-align:center;padding:16px 2px 14px;font-size:12px;letter-spacing:.03em;text-transform:uppercase;color:var(--gris);text-decoration:none;border-top:2px solid transparent;margin-top:-1px}
-nav a[aria-current]{color:var(--tinta);border-top-color:var(--rojo)}
-nav .lg{display:none}
-.aviso{display:none;border:1px solid var(--rojo);padding:12px 14px;margin-top:16px;font-size:13px}
-.aviso.on{display:block}
-.vista{display:none;padding-top:24px}
-.vista.on{display:block}
-h1{font:800 34px/1 var(--puntos);letter-spacing:.03em;margin-bottom:6px}
-.sub{color:var(--gris);font-size:13px;max-width:60ch;margin-bottom:24px}
-@media (min-width:860px){
-  .app{padding-bottom:48px}
-  nav{position:static;border:0;padding:0;gap:4px}
-  nav a{flex:none;padding:8px 12px;border-top:0;border-bottom:2px solid transparent;margin:0}
-  nav a[aria-current]{border-bottom-color:var(--rojo)}
-  nav .lg{display:inline} nav .sm{display:none}
-  header{flex-wrap:wrap}
-}
-</style>
-<div class="app">
-<header>
-  <div class="marca" aria-label="FOCO">FOCO<i></i></div>
-  <nav aria-label="Secciones">
-    <a href="#en-vivo">En vivo</a>
-    <a href="#historial">Historial</a>
-    <a href="#estadisticas"><span class="lg">Estadísticas</span><span class="sm">Datos</span></a>
-    <a href="#metas">Metas</a>
-    <a href="#ajustes">Ajustes</a>
-  </nav>
-  <div class="conex" id="conex"><b></b><span id="conexTxt"></span></div>
-</header>
-<style>
-[data-etapa="cargando"] .vista,[data-etapa="entrar"] .vista,[data-etapa="vincular"] .vista{display:none}
-[data-etapa]:not([data-etapa="lista"]) nav,[data-etapa]:not([data-etapa="lista"]) .conex,[data-etapa]:not([data-etapa="lista"]) #aviso{display:none}
-.puerta{display:none;max-width:420px;margin:0 auto;padding-top:clamp(32px,9vh,96px)}
-[data-etapa="cargando"] #pCargando,[data-etapa="entrar"] #pEntrar,[data-etapa="vincular"] #pVincular{display:block}
-.puerta form{display:grid;gap:14px}
-.puerta .sep{text-align:center;margin:18px 0}
-.puerta .campo input{background:var(--fondo);border:1px solid var(--linea);padding:12px;border-radius:2px;min-height:48px;width:100%}
-.puerta .campo input#vCod{font:800 clamp(40px,13vw,60px)/1 var(--puntos);letter-spacing:.12em;text-align:center;padding:16px 0}
-.puerta .err{color:var(--tinta);border-left:2px solid var(--rojo);padding-left:10px;font-size:13px}
-.puerta .err:empty{display:none}
-.enl{background:none;border:0;padding:12px 0;color:var(--gris);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.enl:hover{color:var(--tinta)}
-.puerta .fin{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:8px}
-</style>
-<section class="puerta" id="pCargando"><p class="rot" id="cargTxt" role="status">Conectando</p></section>
-<section class="puerta" id="pEntrar" aria-labelledby="eT">
-  <h1 id="eT">Entrar</h1>
-  <p class="sub">Con tu cuenta manejás la caja desde cualquier lugar y guardás tu historial.</p>
-  <form id="fEntrar" novalidate>
-    <label class="campo"><span class="rot">Email</span><input type="email" id="eMail" autocomplete="email" required></label>
-    <label class="campo"><span class="rot">Contraseña</span><input type="password" id="eClave" autocomplete="current-password" required></label>
-    <p class="err" id="eErr" role="alert"></p>
-    <button class="btn" id="eBtn">Entrar</button>
-  </form>
-  <p class="sep rot">o</p>
-  <button class="btn sec" id="eGoogle">Entrar con Google</button>
-  <div class="fin"><button class="enl" id="eModo" type="button">Crear una cuenta</button><button class="enl" id="eOlvido" type="button">Olvidé mi contraseña</button></div>
-</section>
-<section class="puerta" id="pVincular" aria-labelledby="vT">
-  <h1 id="vT">Vincular</h1>
-  <p class="sub">Enchufá la caja. Cuando se conecta al WiFi, su pantalla muestra un código de 6 números.</p>
-  <form id="fVincular" novalidate>
-    <label class="campo"><span class="rot">Código de la pantalla</span><input id="vCod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"></label>
-    <p class="err" id="vErr" role="alert"></p>
-    <button class="btn" id="vBtn">Vincular la caja</button>
-  </form>
-  <div class="fin"><button class="enl" id="vSalir" type="button">Salir de la cuenta</button></div>
-</section>
-<div class="aviso" id="aviso" role="status">La caja está desconectada. Si hay una sesión, sigue corriendo en la caja y la tarjeta la libera igual. Los botones vuelven cuando se reconecte.</div>
+.marca i{width:9px;height:9px;border-radius:50%;background:var(--rojo);flex:none}
+.riel .marca{writing-mode:vertical-rl;transform:rotate(180deg)}
+.ico{width:48px;height:48px;background:none;border:0;cursor:pointer;position:relative;flex:none}
+.ico::before,.ico::after{content:"";position:absolute;left:11px;right:11px;height:2px;background:currentColor;transition:transform .2s}
+.ico::before{top:18px}.ico::after{bottom:18px}
+#menu .ico::before{transform:translateY(5px) rotate(45deg)}#menu .ico::after{transform:translateY(-5px) rotate(-45deg)}
+.punto{width:10px;height:10px;border-radius:50%;background:var(--tinta);flex:none}
+.off .punto,.punto.off{background:transparent;border:2px solid var(--rojo)}
+#menu{position:fixed;z-index:8;left:0;top:0;bottom:0;width:min(320px,86vw);background:var(--fondo);border-right:1px solid var(--tinta);padding:12px 24px 20px 12px;display:flex;flex-direction:column;transform:translateX(-101%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s}
+.abierto #menu{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#menu ul{list-style:none;padding:0;margin:32px 0 auto}
+#menu li a{display:flex;align-items:center;min-height:64px;padding-left:12px;font:800 34px/1 var(--puntos);color:var(--gris);text-decoration:none}
+#menu li a:hover{color:var(--tinta)}
+#menu li a[aria-current]{color:var(--tinta)}
+#menu li a[aria-current]::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--rojo);margin-left:10px;align-self:flex-end;margin-bottom:19px}
+.conex{display:flex;align-items:center;gap:10px;padding-left:12px;font-size:14px;color:var(--gris)}
+#velo{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .22s}
+.abierto #velo{opacity:1;pointer-events:auto}
+[data-tema="claro"] #velo{background:rgba(0,0,0,.25)}
+[data-etapa]:not([data-etapa="lista"]) .riel .ico,[data-etapa]:not([data-etapa="lista"]) .riel .punto{visibility:hidden}
 
-<!-- ============ EN VIVO ============ -->
-<style>
-.vivo{display:grid;gap:28px}
-.reloj{padding:0}
-.estado{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.estado .pt{width:8px;height:8px;border-radius:50%;border:1px solid var(--gris)}
-.estado.bloq .pt{background:var(--rojo);border-color:var(--rojo)}
-.estado.esp .pt,.estado.cer .pt{background:var(--tinta);border-color:var(--tinta);animation:parp 1s steps(2) infinite}
-@keyframes parp{50%{opacity:.2}}
-.tiempo{font:800 clamp(72px,24vw,148px)/.9 var(--puntos);letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tiempo.txt{font-size:clamp(60px,19vw,120px)}
-.tiempo .dp{display:inline-block;width:.13em;height:.13em;background:currentColor;box-shadow:0 -.3em 0 currentColor;margin:0 .09em .13em}
-.barra{display:flex;gap:4px;margin:18px 0 12px}
-.barra span{flex:1;aspect-ratio:1;max-width:14px;border-radius:50%;background:var(--linea)}
-.barra span.on{background:var(--tinta)}
-.bloq ~ .barra span.on{background:var(--tinta)}
-.pie{color:var(--gris);font-size:13px;min-height:20px}
-.acciones{display:grid;gap:12px;margin-top:22px}
-.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.chips.c5{grid-template-columns:repeat(5,1fr)}
-.chip{background:none;border:1px solid var(--linea);padding:12px 4px 10px;cursor:pointer;text-align:center;border-radius:2px}
-.chip strong{display:block;font:800 26px/1 var(--puntos)}
-.chip small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gris)}
-.chip[aria-pressed="true"]{border-color:var(--tinta);background:var(--tinta);color:var(--fondo)}
-.chip[aria-pressed="true"] small{color:var(--fondo)}
-.paso{display:flex;align-items:center;border:1px solid var(--linea);border-radius:2px}
-.paso button{background:none;border:0;width:52px;height:48px;font-size:20px;cursor:pointer}
-.paso output{flex:1;text-align:center;font:800 24px/1 var(--puntos)}
-.btn{display:block;width:100%;min-height:56px;padding:14px 18px;border:1px solid var(--tinta);background:var(--tinta);color:var(--fondo);font-weight:700;font-size:15px;cursor:pointer;border-radius:2px;text-align:center;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+/* ---------- piezas comunes ---------- */
+.btn{display:block;width:100%;min-height:60px;padding:14px 18px;border:1px solid var(--tinta);background:var(--tinta);color:var(--fondo);font-weight:700;font-size:16px;cursor:pointer;border-radius:2px;text-align:center;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .btn:active{transform:translateY(1px)}
-.btn.sec{background:none;color:var(--tinta);border-color:var(--linea);font-weight:400;min-height:48px}
+.btn.sec{background:none;color:var(--tinta);border-color:var(--linea);font-weight:400;min-height:48px;font-size:15px}
 .btn.sec:hover{border-color:var(--gris)}
+.btn.sec[aria-pressed="true"]{border-color:var(--tinta);background:var(--tinta);color:var(--fondo)}
 .btn.rojo{background:none;color:var(--tinta);border-color:var(--rojo)}
 .btn.rojo .llen{position:absolute;inset:0;background:var(--rojo);transform:scaleX(0);transform-origin:left}
 .btn.rojo span{position:relative}
-.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:disabled,.enl:disabled{opacity:.35;cursor:not-allowed}
+.enl{background:none;border:0;min-height:48px;padding:0;color:var(--gris);font-size:15px;text-decoration:underline;text-decoration-color:var(--tenue);text-underline-offset:5px;cursor:pointer}
+.enl:hover{color:var(--tinta)}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.nota{font-size:13px;color:var(--gris)}
-.lado{display:grid;gap:24px;align-content:start}
-.bloque{border-top:1px solid var(--linea);padding-top:14px}
-.bloque > .rot{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
-.princ{text-align:center;min-width:0}
-.modelo{height:clamp(150px,42vw,330px);margin:0 -8px}
-.modelo canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
-.modelo.sin{display:none}
-.est3{list-style:none;padding:0;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 18px}
-.est3 li{border:1px solid var(--linea);padding:4px 7px;white-space:nowrap;font-size:12px;color:var(--gris);border-radius:2px}
-.est3 b{color:var(--tinta);font-weight:400}
-.est3 li.r{border-color:var(--rojo)}
-.est3 li.r b{color:var(--rojo)}
-.princ .estado,.princ .barra{justify-content:center}
+.paso{display:flex;align-items:center;border:1px solid var(--linea);border-radius:2px;max-width:280px}
+.paso button{background:none;border:0;width:52px;height:48px;font-size:20px;cursor:pointer}
+.paso output{flex:1;text-align:center;font:800 24px/1 var(--puntos)}
+.campo{display:grid;gap:6px}
+.campo input{background:var(--fondo);border:1px solid var(--linea);padding:12px;border-radius:2px;min-height:48px;width:100%}
+
+/* ---------- entrar y vincular ---------- */
+.puerta{display:none;max-width:400px;margin:0 auto;padding:clamp(32px,12vh,120px) 20px 40px}
+[data-etapa="cargando"] #pCargando,[data-etapa="entrar"] #pEntrar,[data-etapa="vincular"] #pVincular{display:block}
+.puerta h1{margin-bottom:24px}
+.puerta .nota{margin:-12px 0 24px}
+.puerta form{display:grid;gap:14px}
+.puerta .btn.sec{margin-top:8px}
+.puerta .campo input#vCod{font:800 clamp(40px,13vw,60px)/1 var(--puntos);letter-spacing:.12em;text-align:center;padding:16px 0}
+.puerta .err{border-left:2px solid var(--rojo);padding-left:10px;font-size:14px}
+.puerta .err:empty{display:none}
+.puerta .fin{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:8px}
+
+/* ---------- inicio ---------- */
+.vista{display:none;margin-left:var(--riel)}
+[data-etapa="lista"] .vista.on{display:block}
+[data-etapa="lista"] #v-inicio.on{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr);height:100vh;height:100dvh;overflow:hidden}
+.modelo{position:relative;min-width:0;min-height:0;transition:opacity .3s}
+.modelo canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.modelo.sin canvas{display:none}
+.sinred .modelo{opacity:.4}
+.lado{container-type:inline-size;min-width:0;display:flex;flex-direction:column;padding:27vh clamp(24px,4vw,72px) 24px 8px}
+.estado{display:flex;align-items:center;gap:10px;font-size:16px}
+.estado .pt{width:10px;height:10px;border-radius:50%;border:2px solid var(--gris);flex:none}
+.estado.bloq .pt{background:var(--rojo);border-color:var(--rojo)}
+.estado.esp .pt,.estado.cer .pt{background:var(--tinta);border-color:var(--tinta);animation:parp 1s steps(2) infinite}
+@keyframes parp{50%{opacity:.2}}
+.tiempo{font:800 min(35cqw,30vh)/.9 var(--puntos);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;margin:18px 0 0 -.04em}
+.tiempo.h{font-size:min(26.5cqw,30vh)}
+.tiempo .dp{display:inline-block;width:.13em;height:.13em;background:currentColor;box-shadow:0 -.3em 0 currentColor;margin:0 .09em .13em}
+.barra{display:flex;gap:1.2cqw;margin-top:22px}
+.barra span{flex:1;aspect-ratio:1;border-radius:50%;background:var(--linea)}
+.barra span.on{background:var(--tinta)}
+.barra:empty{display:none}
+.pie{color:var(--gris);margin-top:16px}
+.pie:empty{display:none}
+.acciones{display:grid;gap:12px;margin-top:32px}
+.chips{display:flex;gap:4px;margin-bottom:8px}
+.chip{flex:1;background:none;border:0;min-height:52px;cursor:pointer;font:800 26px/1 var(--puntos);color:var(--gris);border-radius:2px}
+.chip.txt{font:400 15px/1 var(--mono)}
+.chip:hover{color:var(--tinta)}
+.chip[aria-pressed="true"]{background:var(--tinta);color:var(--fondo)}
+.acciones .paso{max-width:none;margin-bottom:8px}
 .cusL{flex:1;display:flex;justify-content:center;align-items:baseline;gap:6px;color:var(--gris)}
 .cusL input{width:3.2ch;background:none;border:0;text-align:right;font:800 24px/1 var(--puntos);color:var(--tinta);appearance:textfield;-moz-appearance:textfield;padding:8px 0}
 .cusL input::-webkit-outer-spin-button,.cusL input::-webkit-inner-spin-button{appearance:none;margin:0}
-.btn.sec[aria-pressed="true"]{border-color:var(--tinta);background:var(--tinta);color:var(--fondo)}
-.vertodo{color:inherit;padding:16px 0 16px 16px;margin:-16px 0}
-.hoy .num{font:800 40px/1 var(--puntos)}
-.hoy .num small{font:400 13px var(--mono);color:var(--gris)}
-.ult{list-style:none;padding:0;display:grid}
-.ult li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--linea);font-size:13px}
-.ult time{color:var(--gris)}
-@media (min-width:860px){
-  .vivo{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px}
-  .tiempo{font-size:clamp(96px,12.5vw,156px)}
-  .tiempo.txt{font-size:clamp(84px,10vw,124px)}
-}
-</style>
-<section class="vista" id="v-en-vivo" aria-label="En vivo">
- <div class="vivo">
-  <div class="princ">
-    <div class="modelo" id="modelo"><canvas id="c3d" role="img" aria-label="Modelo 3D de la caja en su estado actual. Arrastrá para girarlo."></canvas></div>
-    <ul class="est3"><li>Tapa <b id="dTapa">cerrada</b></li><li id="lTraba">Traba <b id="dTraba">libre</b></li><li>Celular <b id="dCel">afuera</b></li></ul>
-    <div class="reloj">
-      <div class="estado" id="estado"><span class="pt"></span><span class="rot" id="estadoTxt">Libre</span></div>
-      <div class="tiempo txt" id="tiempo" aria-live="off">Lista</div>
-      <div class="barra" id="barra" aria-hidden="true"></div>
-      <div class="pie" id="pie">Elegí cuánto tiempo querés estar sin el celular.</div>
-    </div>
-    <div class="acciones" id="acciones"></div>
-  </div>
-  <div class="lado">
-    <div class="bloque hoy">
-      <div class="rot"><span>Hoy</span><span id="hoyMeta"></span></div>
-      <div class="num"><span id="hoyMin">0</span> <small id="hoyDe"></small></div>
-      <div class="barra" id="hoyBarra" aria-hidden="true"></div>
-    </div>
-    <div class="bloque">
-      <div class="rot"><span>Últimos eventos</span><a href="#historial" class="vertodo">Ver todo</a></div>
-      <ul class="ult" id="ult"></ul>
-    </div>
-  </div>
- </div>
-</section>
+.enls{display:flex;gap:28px}
 
-<!-- ============ HISTORIAL ============ -->
-<style>
-.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;max-width:520px}
-.campo{display:grid;gap:6px}
-.campo select,.campo input[type=date],.campo input[type=text]{background:var(--fondo);border:1px solid var(--linea);padding:12px;border-radius:2px;min-height:48px;width:100%}
-.dia{margin-top:22px;padding-bottom:8px;border-bottom:1px solid var(--tinta)}
-.log{list-style:none;padding:0}
-.log li{display:grid;grid-template-columns:64px 112px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--linea);font-size:13px;align-items:baseline}
-.log time{color:var(--gris);font-variant-numeric:tabular-nums}
-.log .tp{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
-.log .tp.tarjeta{color:var(--rojo)}
-.vacio{padding:32px 0;color:var(--gris)}
-@media (max-width:520px){.log li{grid-template-columns:52px 1fr}.log .dt{grid-column:2}}
-</style>
-<section class="vista" id="v-historial" aria-label="Historial">
-  <h1>Historial</h1>
-  <p class="sub">Todo lo que hizo la caja, con fecha y hora.</p>
-  <div class="filtros">
-    <label class="campo"><span class="rot">Tipo</span>
-      <select id="fTipo"><option value="">Todos</option><option value="inicio">Inicio</option><option value="bloqueo">Bloqueo</option><option value="desbloqueo">Desbloqueo</option><option value="fin">Fin</option><option value="tapa">Tapa</option><option value="tarjeta">Tarjeta</option><option value="extension">Extensión</option></select></label>
-    <label class="campo"><span class="rot">Fecha</span><input type="date" id="fFecha"></label>
-  </div>
-  <div id="logLista"></div>
-</section>
-
-<!-- ============ ESTADÍSTICAS ============ -->
-<style>
-.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);margin-bottom:32px}
-.cifras div{padding:16px 12px 14px 0}
-.cifras div + div{padding-left:12px;border-left:1px solid var(--linea)}
-.cifras strong{display:block;font:800 clamp(30px,9vw,52px)/1 var(--puntos);margin-top:6px}
-.graf{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;height:220px;align-items:end;margin:28px 0 8px;max-width:640px}
-.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;min-width:0}
-.col .v{font-size:12px;color:var(--gris)}
-.col .b{width:100%;max-width:44px;background-image:radial-gradient(circle,var(--tenue) 38%,transparent 42%);background-size:8px 8px;background-position:center bottom;min-height:2px}
+/* ---------- actividad y ajustes ---------- */
+.hoja{padding:clamp(28px,7vh,72px) clamp(20px,6vw,96px) 64px}
+.hoja>*{max-width:620px}
+.graf{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;height:200px;align-items:end;margin:36px 0 40px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:8px;min-width:0;font-size:13px;color:var(--gris)}
+.col .b{width:100%;max-width:48px;background-image:radial-gradient(circle,var(--tenue) 38%,transparent 42%);background-size:8px 8px;background-position:center bottom}
 .col.ok .b{background-image:radial-gradient(circle,var(--tinta) 38%,transparent 42%)}
-.col .d{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gris)}
 .col.hoyc .d{color:var(--tinta)}
-.lmeta{position:absolute;left:0;right:0;border-top:1px dashed var(--rojo);pointer-events:none}
-.lmeta span{position:absolute;right:0;top:-19px;font-size:12px;color:var(--rojo)}
-.ley{font-size:12px;color:var(--gris);margin-bottom:36px}
-.reparto{display:flex;height:14px;gap:3px;max-width:640px;margin:12px 0}
-.reparto i{display:block;min-width:3px}
-.rl{list-style:none;padding:0;display:grid;gap:6px;font-size:13px;max-width:640px}
-.rl li{display:flex;justify-content:space-between;gap:12px}
-.rl b{display:inline-block;width:10px;height:10px;margin-right:8px}
-</style>
-<section class="vista" id="v-estadisticas" aria-label="Estadísticas">
-  <h1>Estadísticas</h1>
-  <p class="sub">Cuánto tiempo estuviste sin el celular y cómo terminaron tus sesiones.</p>
-  <div class="cifras">
-    <div><span class="rot">Racha</span><strong id="sRacha">0</strong><span class="nota">días con la meta</span></div>
-    <div><span class="rot">Completas</span><strong id="sPct">0%</strong><span class="nota">de las sesiones</span></div>
-    <div><span class="rot">Esta semana</span><strong id="sSem">0</strong><span class="nota">minutos</span></div>
-  </div>
-  <div class="rot">Minutos por día · últimos 7 días</div>
-  <div class="graf" id="graf"></div>
-  <p class="ley">Las columnas blancas son días con la meta cumplida.</p>
-  <div class="rot">Cómo terminaron</div>
-  <div class="reparto" id="reparto"></div>
-  <ul class="rl" id="repLista"></ul>
-</section>
-
-<!-- ============ METAS ============ -->
-<style>
-.meta{border-top:1px solid var(--linea);padding:18px 0 22px;display:grid;gap:12px;max-width:560px}
-.meta h2{font:700 15px var(--mono)}
-.meta .paso{max-width:280px}
-.meta .prog{font-size:13px;color:var(--gris)}
-.meta .prog b{color:var(--tinta);font-weight:400}
-.meta .barra{margin:0}
-</style>
-<section class="vista" id="v-metas" aria-label="Metas">
-  <h1>Metas</h1>
-  <p class="sub">Poné objetivos que puedas cumplir. Se guardan al tocarlos.</p>
-  <div class="meta">
-    <h2>Minutos de foco por día</h2>
-    <div class="paso"><button data-m="goal" data-d="-15" aria-label="Bajar 15 minutos">−</button><output id="mGoal">90</output><button data-m="goal" data-d="15" aria-label="Subir 15 minutos">+</button></div>
-    <div class="barra" id="mGoalB" aria-hidden="true"></div><div class="prog" id="mGoalP"></div>
-  </div>
-  <div class="meta">
-    <h2>Sesiones completas por semana</h2>
-    <div class="paso"><button data-m="weekSessions" data-d="-1" aria-label="Bajar una sesión">−</button><output id="mWs">10</output><button data-m="weekSessions" data-d="1" aria-label="Subir una sesión">+</button></div>
-    <div class="barra" id="mWsB" aria-hidden="true"></div><div class="prog" id="mWsP"></div>
-  </div>
-  <div class="meta">
-    <h2>Días por semana con la meta cumplida</h2>
-    <div class="paso"><button data-m="weekDays" data-d="-1" aria-label="Bajar un día">−</button><output id="mWd">5</output><button data-m="weekDays" data-d="1" aria-label="Subir un día">+</button></div>
-    <div class="barra" id="mWdB" aria-hidden="true"></div><div class="prog" id="mWdP"></div>
-  </div>
-</section>
-
-<!-- ============ AJUSTES ============ -->
-<style>
-.aj{border-top:1px solid var(--linea);padding:18px 0 22px;display:grid;gap:10px;max-width:560px}
-.aj h2{font:700 15px var(--mono)}
-.aj .fila{display:flex;justify-content:space-between;align-items:center;gap:16px}
-.aj .val{font:800 22px/1 var(--puntos)}
-.aj .btn{width:auto}
+.ses{list-style:none;padding:0;border-top:1px solid var(--linea)}
+.ses li{display:grid;grid-template-columns:minmax(0,1fr) 84px 130px;gap:12px;padding:14px 0;border-bottom:1px solid var(--linea)}
+.ses li span{color:var(--gris)}
+details{border-bottom:1px solid var(--linea)}
+summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;cursor:pointer;list-style:none;font-size:17px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;border:solid var(--gris);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none;margin-right:4px}
+details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+summary b{margin-left:auto;font-weight:400;font-size:15px;color:var(--gris)}
+.cont{display:grid;gap:18px;padding:4px 0 28px}
+#registro{border-bottom:0;margin-top:20px}
+.log{list-style:none;padding:0;font-size:14px}
+.log li{display:grid;grid-template-columns:118px 1fr;gap:12px;padding:8px 0}
+.log time{color:var(--gris)}
+#v-ajustes h1{margin-bottom:28px}
+#v-ajustes details:first-of-type{border-top:1px solid var(--linea)}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.fila .btn{width:auto}
+.val{font:800 22px/1 var(--puntos)}
 input[type=range]{width:100%;accent-color:var(--tinta);height:44px}
 .sw{appearance:none;width:56px;height:44px;position:relative;cursor:pointer;flex:none;background:none}
 .sw::before{content:"";position:absolute;left:0;right:0;top:8px;height:28px;border:1px solid var(--gris);border-radius:14px}
 .sw::after{content:"";position:absolute;top:13px;left:5px;width:18px;height:18px;border-radius:50%;background:var(--gris);transition:transform .15s}
 .sw:checked::before{border-color:var(--tinta)}
 .sw:checked::after{transform:translateX(28px);background:var(--tinta)}
-dialog{background:var(--fondo);color:var(--tinta);border:1px solid var(--tinta);padding:22px;max-width:min(420px,calc(100vw - 32px));border-radius:2px}
+
+dialog{background:var(--fondo);color:var(--tinta);border:1px solid var(--tinta);padding:24px;margin:auto;max-width:min(420px,calc(100vw - 32px));border-radius:2px}
 dialog::backdrop{background:rgba(0,0,0,.8)}
-dialog h2{font:800 26px/1.1 var(--puntos);margin-bottom:10px}
-dialog p{color:var(--gris);font-size:13px;margin-bottom:18px}
-dialog .dos{gap:10px}
-.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:10px 16px;font-size:13px;border-radius:2px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100vw - 32px);text-align:center}
+dialog h2{font:800 28px/1.1 var(--puntos);margin-bottom:10px}
+dialog p{color:var(--gris);margin-bottom:20px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:12px 18px;border-radius:2px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100vw - 32px);text-align:center}
 .toast.on{opacity:1}
-@media (min-width:860px){.toast{bottom:28px}}
+
+/* ---------- celular: el riel pasa arriba y la caja queda sobre los botones ---------- */
+@media (max-width:759px){
+  :root{--riel:0px}
+  .riel{right:0;bottom:auto;width:auto;height:60px;flex-direction:row;border-right:0;padding:0 20px 0 8px}
+  .riel .marca{writing-mode:horizontal-tb;transform:none;margin-right:auto;margin-left:8px}
+  [data-etapa]:not([data-etapa="lista"]) .riel .ico{display:none}
+  .vista,.puerta{padding-top:60px}
+  [data-etapa="lista"] #v-inicio.on{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .lado{display:block;min-height:350px;padding:0 20px max(16px,env(safe-area-inset-bottom))}
+  .tiempo{font-size:min(33cqw,19vh);margin-top:10px}
+  .tiempo.h{font-size:min(26cqw,19vh)}
+  .barra{margin-top:16px}.pie{margin-top:12px}
+  .acciones{margin-top:18px;gap:6px}
+  .chips{margin-bottom:4px}
+  .hoja{padding-top:84px}
+  .puerta{padding-top:120px}
+  .toast{bottom:auto;top:68px;width:max-content}
+  .ses li{grid-template-columns:minmax(0,1fr) 58px 104px;font-size:13px}
+}
+@media (max-height:640px) and (min-width:760px){.lado{padding-top:9vh}.acciones{margin-top:16px;gap:6px}.tiempo{font-size:min(30cqw,24vh)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<section class="vista" id="v-ajustes" aria-label="Ajustes">
-  <h1>Ajustes</h1>
-  <p class="sub">La caja, la tarjeta de emergencia, el sonido y tu cuenta.</p>
-  <div class="aj">
-    <h2>Aspecto</h2>
-    <div class="dos" role="group" aria-label="Aspecto"><button class="btn sec" data-tema="oscuro">Oscuro</button><button class="btn sec" data-tema="claro">Claro</button></div>
-  </div>
-  <div class="aj">
-    <h2>Caja vinculada</h2>
-    <div class="fila"><span class="val" id="ajNom">FOCO</span><span class="nota" id="ajCon">Conectada</span></div>
-    <button class="btn sec" id="ajDesv">Desvincular</button>
-  </div>
-  <div class="aj">
-    <h2>Tarjeta de emergencia</h2>
-    <div class="fila"><span class="val" id="ajUid">–</span><button class="btn sec" id="ajTarj">Registrar</button></div>
-    <p class="nota">La tarjeta libera la caja siempre, aunque no haya WiFi.</p>
-  </div>
-  <div class="aj">
-    <h2><label for="ajVol">Volumen de los avisos</label></h2>
-    <div class="fila"><input type="range" id="ajVol" min="0" max="30" step="1"><span class="val" id="ajVolV">20</span></div>
-    <p class="nota">De 0 a 30, la escala del reproductor de la caja.</p>
-  </div>
-  <div class="aj">
-    <div class="fila"><h2><label for="ajRuido">Ruido de concentración</label></h2><input type="checkbox" class="sw" id="ajRuido"></div>
-    <p class="nota">Un fondo suave con un pulso de 40 Hz que suena en la caja mientras está bloqueada.</p>
-    <div class="fila"><input type="range" id="ajVolR" min="0" max="30" step="1" aria-label="Volumen del ruido"><span class="val" id="ajVolRV">10</span></div>
-  </div>
-  <div class="aj">
-    <div class="fila"><h2><label for="ajDemo">Modo demo</label></h2><input type="checkbox" class="sw" id="ajDemo"></div>
-    <p class="nota">Agrega una sesión de 30 segundos para mostrar el ciclo completo en una sola toma.</p>
-  </div>
-  <div class="aj">
-    <h2>Cuenta</h2>
-    <div class="fila"><span class="nota" id="ajMail"></span><button class="btn sec" id="ajSalir">Salir</button></div>
+</head>
+<body data-etapa="cargando">
+
+<header class="riel" id="riel">
+  <button class="ico" id="abrir" aria-label="Abrir el menú" aria-expanded="false" aria-controls="menu"></button>
+  <div class="marca" aria-label="FOCO">FOCO<i></i></div>
+  <span class="punto" id="punto" role="img" aria-label="Caja sin conexión"></span>
+</header>
+<div id="velo"></div>
+<nav id="menu" aria-label="Menú">
+  <button class="ico" id="cerrar" aria-label="Cerrar el menú"></button>
+  <ul>
+    <li><a href="#inicio">Inicio</a></li>
+    <li><a href="#actividad">Actividad</a></li>
+    <li><a href="#ajustes">Ajustes</a></li>
+  </ul>
+  <div class="conex" id="conex"><b class="punto"></b><span id="conexTxt"></span></div>
+</nav>
+
+<section class="puerta" id="pCargando"><p id="cargTxt" role="status">Conectando…</p></section>
+<section class="puerta" id="pEntrar" aria-labelledby="eT">
+  <h1 id="eT">Entrar</h1>
+  <form id="fEntrar" novalidate>
+    <label class="campo"><span>Email</span><input type="email" id="eMail" autocomplete="email" required></label>
+    <label class="campo"><span>Contraseña</span><input type="password" id="eClave" autocomplete="current-password" required></label>
+    <p class="err" id="eErr" role="alert"></p>
+    <button class="btn" id="eBtn">Entrar</button>
+  </form>
+  <button class="btn sec" id="eGoogle">Entrar con Google</button>
+  <div class="fin"><button class="enl" id="eModo" type="button">Crear una cuenta</button><button class="enl" id="eOlvido" type="button">Olvidé mi contraseña</button></div>
+</section>
+<section class="puerta" id="pVincular" aria-labelledby="vT">
+  <h1 id="vT">Vincular</h1>
+  <p class="nota">Enchufá la caja y escribí el código que aparece en su pantalla.</p>
+  <form id="fVincular" novalidate>
+    <label class="campo"><span>Código</span><input id="vCod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"></label>
+    <p class="err" id="vErr" role="alert"></p>
+    <button class="btn" id="vBtn">Vincular la caja</button>
+  </form>
+  <div class="fin"><button class="enl" id="vSalir" type="button">Salir de la cuenta</button></div>
+</section>
+
+<main>
+<section class="vista" id="v-inicio" aria-label="Inicio">
+  <div class="modelo" id="modelo"><canvas id="c3d" role="img" aria-label="La caja en 3D"></canvas></div>
+  <div class="lado">
+    <div class="estado" id="estado" role="status"><span class="pt"></span><span id="estadoTxt"></span></div>
+    <div class="tiempo" id="tiempo"></div>
+    <div class="barra" id="barra" aria-hidden="true"></div>
+    <p class="pie" id="pie"></p>
+    <div class="acciones" id="acciones"></div>
   </div>
 </section>
-</div>
+
+<section class="vista hoja" id="v-actividad" aria-label="Actividad">
+  <h1>Actividad</h1>
+  <div class="graf" id="graf" role="img"></div>
+  <ul class="ses" id="ses"></ul>
+  <details id="registro"><summary>Registro completo</summary><div class="cont"><ul class="log" id="logLista"></ul></div></details>
+</section>
+
+<section class="vista hoja" id="v-ajustes" aria-label="Ajustes">
+  <h1>Ajustes</h1>
+  <details name="aj"><summary>Sonido</summary><div class="cont">
+    <div><label for="ajVol">Volumen de los avisos</label><div class="fila"><input type="range" id="ajVol" min="0" max="30" step="1"><span class="val" id="ajVolV">20</span></div></div>
+    <div class="fila"><label for="ajRuido">Ruido de concentración</label><input type="checkbox" class="sw" id="ajRuido"></div>
+    <div id="ajRuidoVol"><label for="ajVolR">Volumen del ruido</label><div class="fila"><input type="range" id="ajVolR" min="0" max="30" step="1"><span class="val" id="ajVolRV">10</span></div></div>
+  </div></details>
+  <details name="aj"><summary>Tarjeta de emergencia</summary><div class="cont">
+    <p class="nota">Abre la caja siempre, aunque no haya WiFi.</p>
+    <div class="fila"><span class="val" id="ajUid">–</span><button class="btn sec" id="ajTarj">Registrar otra</button></div>
+  </div></details>
+  <details name="aj"><summary>Meta diaria<b id="ajMeta"></b></summary><div class="cont">
+    <div class="paso"><button data-d="-15" aria-label="Bajar 15 minutos">−</button><output id="mGoal">90</output><button data-d="15" aria-label="Subir 15 minutos">+</button></div>
+  </div></details>
+  <details name="aj"><summary>Aspecto<b id="ajTema"></b></summary><div class="cont">
+    <div class="dos" role="group" aria-label="Aspecto"><button class="btn sec" data-tema="oscuro">Oscuro</button><button class="btn sec" data-tema="claro">Claro</button></div>
+  </div></details>
+  <details name="aj"><summary>Caja y cuenta</summary><div class="cont">
+    <div class="fila"><label for="ajDemo">Modo demo: sesión de 30 segundos</label><input type="checkbox" class="sw" id="ajDemo"></div>
+    <div class="fila"><span class="val" id="ajNom">FOCO</span><button class="btn sec" id="ajDesv">Desvincular</button></div>
+    <div class="fila"><span class="nota" id="ajMail"></span><button class="btn sec" id="ajSalir">Salir</button></div>
+  </div></details>
+</section>
+</main>
 
 <dialog id="dlg" aria-labelledby="dlgT">
-  <h2 id="dlgT">¿Desbloquear antes de tiempo?</h2>
+  <h2 id="dlgT"></h2>
   <p id="dlgP"></p>
   <div class="dos">
-    <button class="btn" id="dlgNo">Seguir en foco</button>
-    <button class="btn rojo" id="dlgSi"><span>Desbloquear</span></button>
+    <button class="btn" id="dlgNo"></button>
+    <button class="btn rojo" id="dlgSi"><span></span></button>
   </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -374,9 +284,9 @@ dialog .dos{gap:10px}
 var $=function(id){return document.getElementById(id)};
 // Estos datos son públicos: la seguridad está en las reglas de la base (firebase/database.rules.json del firmware)
 var FB={apiKey:'AIzaSyDGHkIckKICrQ9XQ894Gu85-rv5UyY-0Bo',authDomain:'foco-231dd.firebaseapp.com',databaseURL:'https://foco-231dd-default-rtdb.firebaseio.com',projectId:'foco-231dd',appId:'1:806224852829:web:40572683b3373945111ab4'};
-var HOLD=3000, VIVA=40000, RESPUESTA=8000; // VIVA: la caja avisa cada 15 s; sin avisos por 40 s está desconectada
+var MANTENE='Mantené 3 s para abrir', HOLD=3000, VIVA=40000, RESPUESTA=8000; // VIVA: la caja avisa cada 15 s; sin avisos por 40 s está desconectada
 var DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
-var TIPOS={inicio:'Inicio',bloqueo:'Bloqueo',desbloqueo:'Desbloqueo',fin:'Fin',tapa:'Tapa',tarjeta:'Tarjeta',extension:'Extensión'};
+var GRADOS=105, TAPA_MS=1575, TRABA_MS=450; // recorrido y velocidad de los servos (include/config.h del firmware: 15 ms por grado)
 
 /* ---------- datos ---------- */
 function p2(n){return (n<10?'0':'')+n}
@@ -386,7 +296,7 @@ function reloj(seg){seg=Math.max(0,Math.ceil(seg));var h=Math.floor(seg/3600),m=
 function dur(seg){return seg<60?seg+' s':Math.round(seg/60)+' min'}
 
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
-function cfg0(){return{goal:90,weekSessions:10,weekDays:5,demo:false,pick:25*60,custom:40}}
+function cfg0(){return{goal:90,demo:false,pick:25*60,custom:40}}
 function st0(){return{phase:'libre',lid:'cerrada',locked:false,online:false,name:'FOCO',vol:18,volRuido:10,ruido:true,card:''}}
 var D={cfg:cfg0(),st:st0(),sessions:[],logs:[]};
 
@@ -399,7 +309,7 @@ function soltarCaja(){bajasCaja.forEach(function(f){f()});bajasCaja=[]}
 function soltar(){soltarCaja();bajas.forEach(function(f){f()});bajas=[]}
 function guardar(){if(!yo)return;var u=yo.uid;clearTimeout(tCfg);tCfg=setTimeout(function(){if(yo&&yo.uid===u)db.ref('users/'+u+'/cfg').set(D.cfg)},400)}
 
-var pend={};
+var pend={},pedido=0; // pedido: cuándo se mandó 'start'; la caja cambia de fase recién cuando terminó de abrir
 function enviar(c,arg){
   if(!caja||pend[c])return;
   if(!D.st.online){aviso('La caja está desconectada');return}
@@ -408,7 +318,7 @@ function enviar(c,arg){
   function fin(msg){if(listo)return;listo=true;clearTimeout(t);ref.off();delete pend[c];if(msg)aviso(msg)}
   pend[c]=true;
   // La caja borra la orden apenas la recibe; si sigue ahí, no llegó
-  var t=setTimeout(function(){fin('La caja no respondió. Probá de nuevo.');ref.remove().catch(function(){})},RESPUESTA);
+  var t=setTimeout(function(){pedido=0;fin('La caja no respondió. Probá de nuevo.');ref.remove().catch(function(){})},RESPUESTA);
   ref.set(o).then(function(){if(listo)return;ref.on('value',function(x){if(x.exists())visto=true;else fin()},function(){fin()})}).catch(function(){fin('No se pudo mandar la orden')});
 }
 function viva(){return enRed&&!!D.st.seen&&ahora()-D.st.seen<VIVA}
@@ -426,6 +336,7 @@ function recibir(x){
     else if(s.phase==='bloqueada'&&a.phase==='bloqueada'&&s.planned>a.planned)aviso('Sumaste '+dur(s.planned-a.planned));
     else if(a.learning&&!s.learning&&s.phase==='libre')aviso(s.card!==a.card?'Tarjeta registrada':'La tarjeta quedó como estaba');
   }
+  if(a.phase!==s.phase)pedido=0;
   if(v.phase)primera=false;
   ajustes();pintar(false); // sin forzar: rehacer los botones cortaría el "mantené 3 s"
 }
@@ -437,7 +348,7 @@ function tic(){
 }
 function lista(x){var r=[];x.forEach(function(h){var v=h.val();v.id=h.key;r.push(v)});return r}
 function conectar(id){
-  caja=id;primera=true;D.st=st0();var u=yo.uid;
+  caja=id;primera=true;pedido=0;D.st=st0();if(M)M.vaciar();var u=yo.uid;
   oir(bajasCaja,db.ref('devices/'+id+'/state'),recibir,function(){ // ya no es tuya: se desvinculó desde otro lado
     if(yo&&yo.uid===u)db.ref('users/'+u+'/device').remove()});
   oir(bajasCaja,db.ref('sessions/'+u).limitToLast(500),function(x){D.sessions=lista(x);refrescar()});
@@ -471,7 +382,6 @@ function desvincular(){
 /* ---------- cálculos ---------- */
 function minDe(x){return Math.max(1,Math.round((x.end-x.start)/6e4))}
 function minPorDia(){var m={};D.sessions.forEach(function(x){var k=dkey(x.start);m[k]=(m[k]||0)+minDe(x)});return m}
-function lunes(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
 function puntos(el,n,lleno){var h='';for(var i=0;i<n;i++)h+='<span'+(i<lleno?' class="on"':'')+'></span>';el.innerHTML=h}
 
 /* ---------- modelo 3D de la caja: las piezas impresas (modelo.bin, sale de los STL), en mm ÷ 100 ---------- */
@@ -509,117 +419,98 @@ function modelo(){
   var oled=cartel(.3,.15,256,128);oled.position.set(.662,.648,-.4675);oled.renderOrder=2;esc.add(oled); // se dibuja después del acrílico: emite luz
   var vid=new T.Mesh(new T.BoxGeometry(.596,.03,1.266),mV);vid.position.set(.72,.735,0);esc.add(vid); // acrílico humo
   var pas=new T.Mesh(new T.CylinderGeometry(.02,.02,.26,20),mLed);pas.rotation.z=Math.PI/2;esc.add(pas); // pasador de la traba
-  function trabar(t){pas.position.set(t?.35:.45,.66,.405)}trabar(false);
+  pas.position.set(.45,.66,.405);
   var cel=caja(1.5,.08,.74,-.54,.36,0,mC);
-  var som=cartel(5.4,3.4,256,160);som.position.y=-.002;esc.add(som);
+  var som=cartel(4.2,2.7,256,160);som.position.y=-.002;esc.add(som);
   function dibSombra(claro){var c=som.userData.c,x=c.getContext('2d');x.clearRect(0,0,256,160);var g=x.createRadialGradient(128,80,10,128,80,120);
     g.addColorStop(0,claro?'rgba(0,0,0,.22)':'rgba(255,255,255,.13)');g.addColorStop(1,claro?'rgba(0,0,0,0)':'rgba(255,255,255,0)');x.fillStyle=g;x.save();x.translate(0,24);x.scale(1,.7);x.fillRect(0,-40,256,240);x.restore();som.userData.tx.needsUpdate=true}
   var txtAct='';function dibOled(t){if(t===txtAct)return;txtAct=t;var x=oled.userData.c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.font='800 '+(t.length>5?62:78)+'px Doto, monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,70);oled.userData.tx.needsUpdate=true}
-  var ult='',p=0,meta=0,giro=.55,R0=5.5,raf=0,t0=0,quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function dibujar(){var e=p*p*(3-2*p);eje.rotation.x=-e*105*Math.PI/180;var el=.4,R=R0*(1+.2*e),ty=.36+.5*e;
-    cam.position.set(R*Math.sin(giro)*Math.cos(el),ty+R*Math.sin(el),R*Math.cos(giro)*Math.cos(el));cam.lookAt(0,ty,0);rd.render(esc,cam)}
-  function cuadro(){raf=0;var n=Date.now(),dt=Math.min(100,n-t0);t0=n;
-    if(p!==meta){p=quieto?meta:p<meta?Math.min(meta,p+dt/1800):Math.max(meta,p-dt/1800);if(p!==meta)pedir()}dibujar()}
-  function pedir(){if(!raf){if(!t0||Date.now()-t0>200)t0=Date.now();raf=requestAnimationFrame(cuadro)}}
-  function medir(){var w=cont.clientWidth,h=cont.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;R0=5.5*Math.max(1,1.35/cam.aspect);cam.updateProjectionMatrix();pedir()}
+  var ult='',p=0,meta=0,q=0,metaQ=0,giro=.55,R0=5.5,raf=0,t0=0,vacio=true,quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function dibujar(){eje.rotation.x=-p*GRADOS*Math.PI/180;pas.position.x=.45-.1*q;var e=p*p*(3-2*p),el=.42,R=R0*(1+.14*e),ty=.34+.42*e;
+    cam.position.set(R*Math.sin(giro)*Math.cos(el),ty+R*Math.sin(el),R*Math.cos(giro)*Math.cos(el));cam.lookAt(.06*Math.cos(giro),ty,0);rd.render(esc,cam)}
+  function hacia(v,m,d){return v<m?Math.min(m,v+d):Math.max(m,v-d)}
+  function cuadro(){raf=0;var n=Date.now(),dt=Math.min(250,n-t0);t0=n;
+    p=quieto?meta:hacia(p,meta,dt/TAPA_MS);q=quieto?metaQ:hacia(q,metaQ,dt/TRABA_MS);if(p!==meta||q!==metaQ)pedir();dibujar()}
+  function pedir(){if(!raf){if(!t0||Date.now()-t0>250)t0=Date.now();raf=requestAnimationFrame(cuadro)}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){p=meta;q=metaQ;pedir()}}); // al volver, la caja ya se movió
+  function medir(){var w=cont.clientWidth,h=cont.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;R0=5.1*Math.max(1,1.52/cam.aspect);cam.updateProjectionMatrix();pedir()}
   if(window.ResizeObserver)new ResizeObserver(medir).observe(cont);else window.addEventListener('resize',medir);
   var ax=null;cv.addEventListener('pointerdown',function(e){ax=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
   cv.addEventListener('pointermove',function(e){if(ax===null)return;giro=Math.max(-1.1,Math.min(1.5,giro-(e.clientX-ax)*.008));ax=e.clientX;pedir()});
   ['pointerup','pointercancel'].forEach(function(k){cv.addEventListener(k,function(){ax=null;cv.style.cursor='grab'})});
   dibSombra(false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){txtAct='';ult='';pedir()});medir();
   return {medir:medir,tema:function(claro){dibSombra(claro);pedir()},
-    set:function(abierta,trabada,celu,txt){var k=[abierta,trabada,celu,txt].join();if(k===ult)return;ult=k;meta=abierta?1:0;mLed.color.set(trabada?0xD71921:0x666666);trabar(trabada);cel.visible=celu>0;mC.opacity=celu;dibOled(txt);pedir()}};
+    vaciar:function(){vacio=true;ult=''},
+    // apertura: 0 cerrada, 1 abierta. El primer estado que llega se muestra de una, sin animar
+    set:function(apertura,trabada,celu,txt){var k=[apertura,trabada,celu,txt].join();if(k===ult)return;ult=k;meta=apertura;metaQ=trabada?1:0;if(vacio){p=meta;q=metaQ}vacio=false;
+      mLed.color.set(trabada?0xD71921:0x666666);cel.visible=celu>0;mC.opacity=celu;dibOled(txt);pedir()}};
 }
 
-/* ---------- En vivo ---------- */
+/* ---------- Inicio ---------- */
 var claveAcc='';
+function abriendo(){return D.st.phase==='libre'&&pedido&&Date.now()-pedido<7000}
 function pintar(forzar){
-  var s=D.st,c=D.cfg,now=ahora(),on=s.online;
-  $('conex').className='conex'+(on?'':' off');
-  $('conexTxt').textContent=s.name+(on?' conectada':' sin conexión');
-  $('aviso').className='aviso'+(on?'':' on');
-  $('ajCon').textContent=on?'Conectada':'Sin conexión';
-  var T=$('tiempo'),E=$('estado'),total=30,lleno=0,pie='';
-  if(s.phase==='libre'){
-    E.className='estado';$('estadoTxt').textContent='Libre';T.textContent='Lista';T.className='tiempo txt';
-    pie=s.last==='completa'?'Sesión completa. Elegí la próxima cuando quieras.':'Elegí cuánto tiempo querés estar sin el celular.';
-  }else if(s.phase==='esperando'){
-    var r=(s.until-now)/1000;E.className='estado esp';$('estadoTxt').textContent='Esperando el celular';
-    T.innerHTML=reloj(r).replace(/:/g,'<i class="dp"></i>');T.className='tiempo';lleno=Math.ceil(r/30*total);
-    pie='Dejá el celular y tocá el botón. Si no, la tapa se cierra sola al terminar la cuenta.';
-  }else if(s.phase==='cerrando'){
-    var q=(s.until-now)/1000;E.className='estado cer';$('estadoTxt').textContent='Cerrando';
-    T.textContent=q>0?String(Math.ceil(q)):'···';T.className='tiempo';lleno=q>0?Math.ceil(q/3*total):0;
-    pie=q>0?'La tapa baja en '+Math.ceil(q)+' s. Sacá las manos.':'La tapa está bajando.';
-  }else{
-    var f=(s.until-now)/1000;E.className='estado bloq';$('estadoTxt').textContent='Bloqueada';
-    T.innerHTML=reloj(f).replace(/:/g,'<i class="dp"></i>');T.className='tiempo';lleno=Math.ceil(f/s.planned*total);
-    pie='Termina a las '+hhmm(s.until)+' · sesión de '+dur(s.planned);
-  }
-  puntos($('barra'),total,lleno);$('pie').textContent=pie;
-  document.title=(s.phase==='bloqueada'?reloj((s.until-now)/1000)+' · ':'')+'FOCO panel web';
-
-  var abierta=s.lid==='abierta',dentro=s.phase==='bloqueada'||s.phase==='cerrando';
+  var s=D.st,c=D.cfg,now=ahora(),on=s.online,falta=(s.until-now)/1000,clase='',est,num,pie='',lleno=-1,corto=0,oled;
+  if(primera){est='Buscando la caja';num=c.pick||c.custom*60;oled=''}
+  else if(s.phase==='libre'){est=abriendo()?'Abriendo':s.last==='completa'&&s.lid==='abierta'?'Sesión completa':'Lista';num=c.pick||c.custom*60;oled='LISTA';if(abriendo())clase=' esp'}
+  else if(s.phase==='esperando'){est='Dejá el celular';clase=' esp';num=falta;lleno=falta/30;oled=reloj(falta)}
+  else if(s.phase==='cerrando'){est=s.down?'Cerrando':'Sacá las manos';clase=' cer';num=falta;corto=1;lleno=falta/3;oled='CIERRA'}
+  else{est='Bloqueada';clase=' bloq';num=falta;lleno=falta/s.planned;pie='Termina a las '+hhmm(s.until);oled=reloj(falta)}
+  if(!on&&!primera){est='Caja sin conexión';clase='';pie=s.phase==='bloqueada'?'La sesión sigue en la caja.':'Fijate que esté enchufada y con WiFi.'}
+  var tx=corto?String(Math.max(0,Math.ceil(num))):reloj(num);
+  $('conex').className='conex'+(on?'':' off');$('conexTxt').textContent=s.name+(on?' conectada':' sin conexión');
+  $('punto').className='punto'+(on?'':' off');$('punto').setAttribute('aria-label',on?'Caja conectada':'Caja sin conexión');
+  $('v-inicio').classList.toggle('sinred',!on);
+  $('estado').className='estado'+clase;if($('estadoTxt').textContent!==est)$('estadoTxt').textContent=est;
+  $('tiempo').className='tiempo'+(tx.length>5?' h':'');$('tiempo').innerHTML=tx.replace(/:/g,'<i class="dp"></i>');
+  if(lleno<0)$('barra').innerHTML='';else puntos($('barra'),30,Math.ceil(Math.min(1,Math.max(0,lleno))*30));
+  $('pie').textContent=pie;
+  document.title=(s.phase==='bloqueada'?tx+' · ':'')+'FOCO';
   $('ajNom').textContent=s.name;
-  $('dTapa').textContent=s.phase==='cerrando'&&s.down?'bajando':abierta?'abierta':'cerrada';
-  $('dTraba').textContent=s.locked?'puesta':'libre';$('lTraba').className=s.locked?'r':'';
-  $('dCel').textContent=dentro?'adentro':'afuera';
-  if(M)M.set(abierta,s.locked,s.phase==='libre'?0:dentro?1:.3,s.phase==='libre'?'LISTA':s.phase==='esperando'?reloj((s.until-now)/1000):s.phase==='cerrando'?'CIERRA':reloj((s.until-now)/1000));
-  // hoy
-  var hoy=(minPorDia()[dkey(now)]||0)+(s.phase==='bloqueada'?Math.max(0,Math.floor((now-s.startAt)/6e4)):0);
-  $('hoyMin').textContent=hoy;$('hoyDe').textContent='de '+c.goal+' min';
-  $('hoyMeta').textContent=hoy>=c.goal?'Meta cumplida':'Faltan '+(c.goal-hoy)+' min';
-  puntos($('hoyBarra'),30,Math.min(30,Math.round(hoy/c.goal*30)));
 
-  var k=[s.phase,on,s.lid,c.pick,c.custom,c.demo,s.mas,s.down,s.ruido].join('|');
-  if(k!==claveAcc||forzar){claveAcc=k;acciones();ultimos()}
+  // La caja avisa apenas empieza a mover la tapa. Al cerrar, además, se sabe el momento exacto: termina la cuenta de 3 s
+  var dentro=s.phase==='bloqueada'||s.phase==='cerrando',ap=typeof s.ang==='number'?Math.min(1,Math.max(0,s.ang/GRADOS)):s.lid==='abierta'?1:0;
+  if(s.down)ap=0;
+  if(M&&!primera)M.set(ap,!!s.locked,s.phase==='libre'?0:dentro?1:.3,oled);
+  var ver='La caja en 3D: tapa '+(ap>.5?'abierta':'cerrada')+', traba '+(s.locked?'puesta':'libre');
+  if($('c3d').getAttribute('aria-label')!==ver)$('c3d').setAttribute('aria-label',ver);
+
+  var k=claveDe();if(k!==claveAcc||forzar){claveAcc=k;acciones()}
 }
+function claveDe(){var s=D.st,c=D.cfg;return[primera,s.phase,s.online,s.lid,c.pick,c.pick?0:c.custom,c.demo,s.mas,s.down,abriendo()].join('|')}
 function acciones(){
-  var s=D.st,c=D.cfg,A=$('acciones'),off=s.online?'':' disabled',h='';
+  var s=D.st,c=D.cfg,off=s.online&&!abriendo()?'':' disabled',h='';
   if(s.phase==='libre'){
-    var op=[[1500,'25','min'],[3000,'50','min'],[5400,'90','min']];
-    if(c.demo)op.unshift([30,'30','seg']);
-    h+='<div class="chips'+(c.demo?' c5':'')+'" role="group" aria-label="Duración">';
-    op.forEach(function(o){h+='<button class="chip" data-pick="'+o[0]+'" aria-pressed="'+(c.pick===o[0])+'"><strong>'+o[1]+'</strong><small>'+o[2]+'</small></button>'});
-    h+='<button class="chip" data-pick="0" aria-pressed="'+(c.pick===0)+'"><strong>···</strong><small>otro</small></button></div>';
+    h+='<div class="chips" role="group" aria-label="Minutos">';
+    (c.demo?[[30,'30 s']]:[]).concat([[1500,'25'],[3000,'50'],[5400,'90'],[0,'Otro']]).forEach(function(o){
+      h+='<button class="chip'+(o[0]&&o[0]!==30?'':' txt')+'" data-pick="'+o[0]+'" aria-pressed="'+(c.pick===o[0])+'">'+o[1]+'</button>'});
+    h+='</div>';
     if(c.pick===0)h+='<div class="paso"><button data-cus="-5" aria-label="Bajar 5 minutos">−</button><label class="cusL"><input id="cus" type="number" inputmode="numeric" min="1" max="240" value="'+c.custom+'" aria-label="Minutos"><span>min</span></label><button data-cus="5" aria-label="Subir 5 minutos">+</button></div>';
-    var seg=c.pick||c.custom*60;
-    h+='<button class="btn" data-cmd="start"'+off+'>Iniciar '+dur(seg)+'</button>';
-    h+='<button class="btn sec" data-cmd="lid"'+off+'>'+(s.lid==='abierta'?'Cerrar la tapa':'Abrir la tapa')+'</button>';
+    h+='<button class="btn" data-cmd="start"'+off+'>Empezar</button><div class="enls"><button class="enl" data-cmd="lid"'+off+'>'+(s.lid==='abierta'?'Cerrar la tapa':'Abrir la tapa')+'</button></div>';
   }else if(s.phase==='esperando'){
-    h+='<button class="btn" data-cmd="confirm"'+off+'>Ya dejé el celular</button><div class="dos">'+((s.mas||0)<2?'<button class="btn sec" data-cmd="mas"'+off+'>30 s más</button>':'')+'<button class="btn sec" data-cmd="cancel"'+off+'>Cancelar</button></div>';
+    h+='<button class="btn" data-cmd="confirm"'+off+'>Ya está adentro</button><div class="enls">'+((s.mas||0)<2?'<button class="enl" data-cmd="mas"'+off+'>30 s más</button>':'')+'<button class="enl" data-cmd="cancel"'+off+'>Cancelar</button></div>';
   }else if(s.phase==='cerrando'){
-    if(!s.down)h+='<button class="btn" data-cmd="frenar"'+off+'>Frenar el cierre</button>';
-    h+='<p class="nota">En cuanto la tapa llegue abajo entra la traba y arranca tu sesión.</p>';
+    h+='<button class="btn" data-cmd="frenar"'+(s.down?' disabled':off)+'>Frenar</button>';
   }else{
-    h+='<div class="dos"><button class="btn sec" data-ext="300"'+off+'>Sumar 5 min</button><button class="btn sec" data-ext="900"'+off+'>Sumar 15 min</button></div>';
-    h+='<button class="btn sec" data-cmd="ruido" aria-pressed="'+!!s.ruido+'"'+off+'>Ruido de concentración: '+(s.ruido?'sí':'no')+'</button>';
-    h+='<button class="btn rojo" id="hold"'+off+'><i class="llen"></i><span>Mantené 3 s para desbloquear</span></button>';
-    h+='<p class="nota">En una emergencia, pasá la tarjeta por la ventana de la caja.</p>';
+    h+='<button class="btn rojo" id="hold"'+off+'><i class="llen"></i><span>'+MANTENE+'</span></button><div class="enls"><button class="enl" data-ext="300"'+off+'>Sumar 5 min</button></div>';
   }
-  A.innerHTML=h;
-}
-function ultimos(){
-  var h='';D.logs.slice().sort(function(a,b){return b.t-a.t}).slice(0,4).forEach(function(l){h+='<li><time>'+hhmm(l.t)+'</time><span>'+esc(l.d)+'</span></li>'});
-  $('ult').innerHTML=h||'<li><time></time><span>Todavía no pasó nada.</span></li>';
+  $('acciones').innerHTML=h;
 }
 $('acciones').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||b.disabled)return;var c=D.cfg;
   if(b.dataset.pick!==undefined){c.pick=+b.dataset.pick;guardar();pintar()}
   else if(b.dataset.cus){c.custom=Math.min(240,Math.max(5,Math.round(c.custom/5)*5+ +b.dataset.cus));guardar();pintar()}
   else if(b.dataset.ext)enviar('extend',+b.dataset.ext);
-  else if(b.dataset.cmd==='start')enviar('start',c.pick||c.custom*60);
+  else if(b.dataset.cmd==='start'){enviar('start',c.pick||c.custom*60);pedido=Date.now();pintar()}
   else if(b.dataset.cmd==='lid')enviar('lid',D.st.lid==='abierta'?0:1);
-  else if(b.dataset.cmd==='ruido')enviar('ruido',D.st.ruido?0:1);
   else if(b.dataset.cmd)enviar(b.dataset.cmd);
 });
 $('acciones').addEventListener('input',function(e){if(e.target.id!=='cus')return;var v=Math.min(240,Math.max(1,parseInt(e.target.value)||0));if(!v)return;
-  D.cfg.custom=v;guardar();var b=document.querySelector('[data-cmd="start"]');if(b)b.textContent='Iniciar '+v+' min';
-  var s=D.st,c=D.cfg;claveAcc=[s.phase,s.online,s.lid,c.pick,c.custom,c.demo,s.mas,s.down,s.ruido].join('|')});
+  D.cfg.custom=v;guardar();claveAcc=claveDe();pintar()}); // sin rehacer los botones: se perdería el foco
 /* mantener apretado */
 var hIni=0,hRaf=0;
 function hTxt(t){var x=document.querySelector('#hold span');if(x)x.textContent=t}
-function hFin(completo){if(!hIni)return;hIni=0;cancelAnimationFrame(hRaf);var f=document.querySelector('#hold .llen');if(f)f.style.transform='scaleX(0)';hTxt('Mantené 3 s para desbloquear');
+function hFin(completo){if(!hIni)return;hIni=0;cancelAnimationFrame(hRaf);var f=document.querySelector('#hold .llen');if(f)f.style.transform='scaleX(0)';hTxt(MANTENE);
   if(completo!==true)aviso('Soltaste antes. Mantené apretado los 3 segundos.')}
 function hSoltar(){hFin(false)}
 function hPaso(){var f=document.querySelector('#hold .llen');if(!f||!hIni)return;var p=(Date.now()-hIni)/HOLD;f.style.transform='scaleX('+Math.min(1,p)+')';hTxt('Seguí apretando · '+Math.max(1,Math.ceil(3-p*3)));
@@ -634,58 +525,34 @@ function preguntar(t,p,no,si,fn){$('dlgT').textContent=t;$('dlgP').textContent=p
 $('dlgNo').onclick=function(){$('dlg').close()};
 $('dlgSi').onclick=function(){$('dlg').close();if(alSi)alSi()};
 
-/* ---------- Historial ---------- */
-function historial(){
-  var tp=$('fTipo').value,fe=$('fFecha').value,h='',dia='';
-  var L=D.logs.filter(function(l){return(!tp||l.k===tp)&&(!fe||dkey(l.t)===fe)}).sort(function(a,b){return b.t-a.t});
-  L.forEach(function(l){var k=dkey(l.t);
-    if(k!==dia){if(dia)h+='</ul>';dia=k;var d=new Date(l.t);h+='<div class="dia rot">'+(k===dkey(Date.now())?'Hoy · ':'')+DIAS[d.getDay()]+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'</div><ul class="log">'}
-    h+='<li><time>'+hhmm(l.t)+'</time><span class="tp '+esc(l.k)+'">'+esc(TIPOS[l.k]||l.k)+'</span><span class="dt">'+esc(l.d)+'</span></li>'});
-  $('logLista').innerHTML=L.length?h+'</ul>':'<p class="vacio">No hay eventos con ese filtro. Probá con otro tipo o sacá la fecha.</p>';
+/* ---------- Actividad ---------- */
+function cuando(t){var d=new Date(t),k=dkey(t);return(k===dkey(Date.now())?'Hoy':k===dkey(Date.now()-864e5)?'Ayer':DIAS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1))+' '+hhmm(t)}
+function actividad(){
+  var c=D.cfg,m=minPorDia(),hoy=new Date(),dias=[],max=c.goal,h='';hoy.setHours(12,0,0,0);
+  for(var i=6;i>=0;i--){var t=hoy.getTime()-i*864e5,v=m[dkey(t)]||0;dias.push({t:t,v:v});if(v>max)max=v}
+  dias.forEach(function(d,i){h+='<div class="col'+(d.v>=c.goal?' ok':'')+(i===6?' hoyc':'')+'"><span>'+(d.v||'')+'</span><div class="b" style="height:'+Math.round(d.v/max*18)*8+'px"></div><span class="d">'+(i===6?'hoy':DIAS[new Date(d.t).getDay()])+'</span></div>'});
+  $('graf').innerHTML=h;$('graf').setAttribute('aria-label','Minutos por día: '+dias.map(function(d){return DIAS[new Date(d.t).getDay()]+' '+d.v}).join(', '));
+  var fin={completa:'Completa',anticipada:'Antes de hora',emergencia:'Con tarjeta'};h='';
+  D.sessions.slice().sort(function(a,b){return b.start-a.start}).slice(0,6).forEach(function(x){h+='<li>'+cuando(x.start)+'<span>'+minDe(x)+' min</span><span>'+(fin[x.result]||'')+'</span></li>'});
+  $('ses').innerHTML=h||'<li>Todavía no hay sesiones.</li>';
+  if($('registro').open)registro();
 }
-$('fTipo').onchange=historial;$('fFecha').onchange=historial;
-
-/* ---------- Estadísticas ---------- */
-function stats(){
-  var c=D.cfg,m=minPorDia(),hoy=new Date();hoy.setHours(0,0,0,0);
-  var dias=[],max=c.goal;for(var i=6;i>=0;i--){var t=hoy.getTime()-i*864e5,v=m[dkey(t)]||0;dias.push({t:t,v:v});if(v>max)max=v}
-  max=Math.ceil(max/30)*30;var alto=150,h='';
-  dias.forEach(function(d,i){h+='<div class="col'+(d.v>=c.goal?' ok':'')+(i===6?' hoyc':'')+'"><span class="v">'+d.v+'</span><div class="b" style="height:'+Math.round(d.v/max*alto)+'px"></div><span class="d">'+(i===6?'hoy':DIAS[new Date(d.t).getDay()])+'</span></div>'});
-  h+='<div class="lmeta" style="bottom:'+(Math.round(c.goal/max*alto)+24)+'px"><span>meta '+c.goal+'</span></div>';
-  $('graf').innerHTML=h;
-  var r=0,t0=hoy.getTime();if((m[dkey(t0)]||0)<c.goal)t0-=864e5;
-  while((m[dkey(t0)]||0)>=c.goal){r++;t0-=864e5}
-  $('sRacha').textContent=r;
-  var n={completa:0,anticipada:0,emergencia:0};D.sessions.forEach(function(x){n[x.result]++});
-  var tot=D.sessions.length;$('sPct').textContent=tot?Math.round(n.completa/tot*100)+'%':'–';
-  var lu=lunes(),sem=0;D.sessions.forEach(function(x){if(x.start>=lu)sem+=minDe(x)});$('sSem').textContent=sem;
-  var col={completa:'var(--tinta)',anticipada:'var(--tenue)',emergencia:'var(--rojo)'},nom={completa:'Completas',anticipada:'Desbloqueadas antes',emergencia:'Con tarjeta de emergencia'},a='',b='';
-  ['completa','anticipada','emergencia'].forEach(function(k){if(n[k])a+='<i style="flex:'+n[k]+';background:'+col[k]+'"></i>';b+='<li><span><b style="background:'+col[k]+'"></b>'+nom[k]+'</span><span>'+n[k]+'</span></li>'});
-  $('reparto').innerHTML=a;$('repLista').innerHTML=tot?b:'<li>Todavía no hay sesiones. Iniciá la primera desde En vivo.</li>';
+function registro(){
+  var h='';D.logs.slice().sort(function(a,b){return b.t-a.t}).forEach(function(l){h+='<li><time>'+cuando(l.t)+'</time><span>'+esc(l.d)+'</span></li>'});
+  $('logLista').innerHTML=h||'<li>Todavía no pasó nada.</li>';
 }
-
-/* ---------- Metas ---------- */
-function metas(){
-  var c=D.cfg,m=minPorDia(),hoy=m[dkey(Date.now())]||0,lu=lunes(),ws=0,wd=0;
-  D.sessions.forEach(function(x){if(x.start>=lu&&x.result==='completa')ws++});
-  for(var i=0;i<7;i++)if((m[dkey(lu+i*864e5+432e5)]||0)>=c.goal)wd++;
-  $('mGoal').textContent=c.goal+' min';$('mWs').textContent=c.weekSessions;$('mWd').textContent=c.weekDays;
-  puntos($('mGoalB'),30,Math.min(30,Math.round(hoy/c.goal*30)));$('mGoalP').innerHTML='Hoy llevás <b>'+hoy+' min</b> de '+c.goal+'.';
-  puntos($('mWsB'),c.weekSessions,Math.min(ws,c.weekSessions));$('mWsP').innerHTML='Esta semana: <b>'+ws+'</b> de '+c.weekSessions+'.';
-  puntos($('mWdB'),c.weekDays,Math.min(wd,c.weekDays));$('mWdP').innerHTML='Esta semana: <b>'+wd+'</b> de '+c.weekDays+'.';
-}
-$('v-metas').addEventListener('click',function(e){var b=e.target.closest('button[data-m]');if(!b)return;var k=b.dataset.m,c=D.cfg,lim={goal:[15,480],weekSessions:[1,40],weekDays:[1,7]}[k];
-  c[k]=Math.min(lim[1],Math.max(lim[0],c[k]+ +b.dataset.d));guardar();metas();pintar()});
+$('registro').addEventListener('toggle',function(){if(this.open)registro()});
 
 /* ---------- Ajustes ---------- */
 function mostrar(id,v){var e=$(id);if(document.activeElement===e&&e.matches(':active'))return;e.value=v;$(id+'V').textContent=v}
 function ajustes(){var s=D.st,off=!s.online;$('ajUid').textContent=s.learning?'Acercala':s.card?s.card.replace(/:/g,' '):'Ninguna';mostrar('ajVol',s.vol);mostrar('ajVolR',s.volRuido);
-  $('ajRuido').checked=!!s.ruido;$('ajDemo').checked=D.cfg.demo;
+  $('ajRuido').checked=!!s.ruido;$('ajRuidoVol').hidden=!s.ruido;$('mGoal').textContent=$('ajMeta').textContent=D.cfg.goal+' min';$('ajDemo').checked=D.cfg.demo;
   ['ajVol','ajVolR','ajRuido'].forEach(function(i){$(i).disabled=off});$('ajTarj').disabled=off||s.phase!=='libre'||!!s.learning}
 var temaAct;try{temaAct=localStorage.getItem('foco.tema')}catch(e){}
 function tema(){var t=temaAct==='claro'?'claro':'oscuro';document.documentElement.setAttribute('data-tema',t);
-  document.querySelectorAll('[data-tema]').forEach(function(b){if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.tema===t)});if(M)M.tema(t==='claro')}
-$('v-ajustes').addEventListener('click',function(e){var b=e.target.closest('button[data-tema]');if(!b)return;temaAct=b.dataset.tema;try{localStorage.setItem('foco.tema',temaAct)}catch(e){}tema()});
+  document.querySelectorAll('[data-tema]').forEach(function(b){if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.tema===t)});$('ajTema').textContent=t==='claro'?'Claro':'Oscuro';if(M)M.tema(t==='claro')}
+$('v-ajustes').addEventListener('click',function(e){var g=e.target.closest('button[data-d]');if(g){D.cfg.goal=Math.min(480,Math.max(15,D.cfg.goal+ +g.dataset.d));guardar();ajustes();return}
+  var b=e.target.closest('button[data-tema]');if(!b)return;temaAct=b.dataset.tema;try{localStorage.setItem('foco.tema',temaAct)}catch(e){}tema()});
 [['ajVol','vol'],['ajVolR','volRuido']].forEach(function(x){var e=$(x[0]);
   e.oninput=function(){$(x[0]+'V').textContent=this.value};
   e.onchange=function(){D.st[x[1]]=+this.value;enviar(x[1],+this.value)}});
@@ -709,14 +576,21 @@ $('eOlvido').onclick=function(){var m=$('eMail').value.trim();if(!m){$('eErr').t
 $('fVincular').onsubmit=function(e){e.preventDefault();vincular($('vCod').value.replace(/\D/g,''))};
 
 /* ---------- navegación y avisos ---------- */
-var VISTAS=['en-vivo','historial','estadisticas','metas','ajustes'];
-function ruta(){var v=location.hash.slice(1);if(VISTAS.indexOf(v)<0)v='en-vivo';
-  VISTAS.forEach(function(x){$('v-'+x).className='vista'+(x===v?' on':'')});
-  document.querySelectorAll('nav a').forEach(function(a){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  ajustes();if(M)M.medir();if(v==='historial')historial();if(v==='estadisticas')stats();if(v==='metas')metas();window.scrollTo(0,0)}
+var VISTAS=['inicio','actividad','ajustes'];
+function vista(){var v=location.hash.slice(1);return VISTAS.indexOf(v)<0?'inicio':v}
+function menu(si){if(document.body.classList.contains('abierto')===si)return;document.body.classList.toggle('abierto',si);$('abrir').setAttribute('aria-expanded',si);
+  if(si)document.querySelector('#menu [aria-current]').focus();else $('abrir').focus()}
+$('abrir').onclick=function(){menu(true)};$('cerrar').onclick=$('velo').onclick=function(){menu(false)};
+$('menu').addEventListener('click',function(e){if(e.target.closest('a'))menu(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')menu(false)});
+$('menu').addEventListener('focusout',function(e){if(e.relatedTarget&&!this.contains(e.relatedTarget)&&e.relatedTarget!==$('abrir'))menu(false)});
+function ruta(){var v=vista();
+  VISTAS.forEach(function(x){$('v-'+x).classList.toggle('on',x===v)});
+  document.querySelectorAll('#menu a').forEach(function(a){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  ajustes();if(M)M.medir();if(v==='actividad')actividad();window.scrollTo(0,0)}
 var tT;function aviso(t){var el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(tT);tT=setTimeout(function(){el.className='toast'},2600)}
 
-function refrescar(){if(!caja)return;pintar(false);ultimos();var v=location.hash.slice(1);if(v==='historial')historial();if(v==='estadisticas')stats();if(v==='metas')metas()}
+function refrescar(){if(!caja)return;pintar(false);if(vista()==='actividad')actividad()}
 
 M=modelo();tema();modoEntrar();ruta();pintar(true);
 if(!window.firebase){$('cargTxt').textContent='No se pudo cargar. Revisá tu conexión y recargá.'}
