@@ -154,8 +154,13 @@ dialog{background:var(--fondo);color:var(--tinta);border:1px solid var(--tinta);
 dialog::backdrop{background:rgba(0,0,0,.8)}
 dialog h2{font:800 28px/1.1 var(--puntos);margin-bottom:10px}
 dialog p{color:var(--gris);margin-bottom:20px}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:12px 18px;border-radius:2px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100vw - 32px);text-align:center}
+.toast{position:fixed;left:50%;top:28px;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:12px 18px;border-radius:2px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100vw - 32px);text-align:center}
 .toast.on{opacity:1}
+.toast b{display:block;font-weight:700}
+.toast.mal,.toast.emer{padding:16px 22px;text-align:left;min-width:min(320px,calc(100vw - 32px))}
+.toast.mal{background:var(--fondo);color:var(--tinta);border:1px solid #D71921}
+.toast.mal b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#D71921;margin-right:10px}
+.toast.emer{background:#D71921;color:#fff}
 
 /* ---------- celular: el riel pasa arriba y la caja queda sobre los botones ---------- */
 @media (max-width:759px){
@@ -176,7 +181,7 @@ dialog p{color:var(--gris);margin-bottom:20px}
   .chips{margin-bottom:4px}
   .hoja{padding-top:84px}
   .puerta{padding-top:120px}
-  .toast{bottom:auto;top:68px;width:max-content}
+  .toast{top:68px;width:max-content}
   .ses li{grid-template-columns:minmax(0,1fr) 58px 104px;font-size:13px}
 }
 @media (max-height:640px) and (min-width:760px){.lado{padding-top:9vh}.acciones{margin-top:16px;gap:6px}.tiempo{font-size:min(30cqw,24vh)}}
@@ -333,11 +338,12 @@ function recibir(x){
   s.planned=s.planned||0;s.until=s.until||0;s.startAt=s.until-s.planned*1000;
   D.st=s;s.online=viva();s.down=s.phase==='cerrando'&&ahora()>=s.until;
   if(!primera&&v.phase){
-    if(a.phase==='bloqueada'&&s.phase==='libre')aviso(s.last==='completa'?'Sesión completa. Ya podés sacar el celular.':s.last==='emergencia'?'Liberada con la tarjeta':'Caja desbloqueada');
+    if(a.phase==='bloqueada'&&s.phase==='libre'){if(s.last==='emergencia')aviso('Caja liberada con la tarjeta','Ya podés sacar el celular. La sesión terminó antes de hora.','emer');else aviso(s.last==='completa'?'Sesión completa':'Caja desbloqueada','Ya podés sacar el celular.')}
     else if(a.phase!=='libre'&&s.phase==='libre')aviso('Sesión cancelada');
     else if(a.phase==='cerrando'&&s.phase==='esperando')aviso('Cierre frenado');
     else if(s.phase==='esperando'&&a.phase==='esperando'&&s.mas>a.mas)aviso('Tenés 30 segundos más');
     else if(s.phase==='bloqueada'&&a.phase==='bloqueada'&&s.planned>a.planned)aviso('Sumaste '+dur(s.planned-a.planned));
+    else if(s.av&&AVISOS[s.av.k]&&(!a.av||a.av.n!==s.av.n||a.av.k!==s.av.k)&&ahora()-s.av.t<20000)aviso.apply(null,AVISOS[s.av.k]);
     else if(a.learning&&!s.learning&&s.phase==='libre')aviso(s.card!==a.card?'Tarjeta registrada':'La tarjeta quedó como estaba');
   }
   if(a.phase!==s.phase)pedido=0;
@@ -482,6 +488,7 @@ function pintar(forzar){
   else if(s.phase==='libre'){est=abriendo()?'Abriendo':s.last==='completa'&&s.lid==='abierta'?'Sesión completa':'Lista';num=c.pick||c.custom*60;oled='LISTA';if(abriendo())clase=' esp'}
   else if(s.phase==='esperando'){est='Dejá el celular';clase=' esp';num=falta;lleno=falta/30;oled=reloj(falta)}
   else if(s.phase==='cerrando'){est=s.down?'Cerrando':'Sacá las manos';clase=' cer';num=falta;corto=1;lleno=falta/3;oled='CIERRA'}
+  else if(!s.locked){est=s.av&&s.av.k==='emergencia'&&now-s.av.t<20000?'Emergencia: abriendo':'Abriendo';clase=' bloq';num=falta;lleno=falta/s.planned;oled='ABRE'}
   else{est='Bloqueada';clase=' bloq';num=falta;lleno=falta/s.planned;pie='Termina a las '+hhmm(s.until);oled=reloj(falta)}
   if(!on&&!primera){est='Caja sin conexión';clase='';pie=s.phase==='bloqueada'?'La sesión sigue en la caja.':'Fijate que esté enchufada y con WiFi.'}
   var tx=corto?String(Math.max(0,Math.ceil(num))):reloj(num);
@@ -615,7 +622,14 @@ function ruta(){var v=vista();
   VISTAS.forEach(function(x){$('v-'+x).classList.toggle('on',x===v)});
   document.querySelectorAll('#menu a').forEach(function(a){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   ajustes();if(M)M.medir();if(v==='actividad')actividad();window.scrollTo(0,0)}
-var tT;function aviso(t){var el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(tT);tT=setTimeout(function(){el.className='toast'},2600)}
+var tT;function aviso(t,det,tipo){var el=$('toast'),c='toast'+(tipo?' '+tipo:'');el.textContent='';
+  if(det){var b=document.createElement('b');b.textContent=t;el.append(b,det)}else el.textContent=t;
+  el.className=c+' on';clearTimeout(tT);tT=setTimeout(function(){el.className=c},det?6000:2600)}
+// Lo que pasa en la caja misma: alguien apoyó una tarjeta, falta un minuto
+var AVISOS={rechazada:['Tarjeta rechazada','No es la registrada. La caja sigue igual.','mal'],
+  aceptada:['Tarjeta aceptada','La caja no está trabada: no hay nada que abrir.'],
+  emergencia:['Emergencia: tarjeta aceptada','La caja se está destrabando y abriendo.','emer'],
+  minuto:['Queda 1 minuto','La caja se abre sola al terminar.']};
 
 function refrescar(){if(!caja)return;pintar(false);if(vista()==='actividad')actividad()}
 
