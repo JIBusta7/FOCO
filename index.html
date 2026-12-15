@@ -295,7 +295,7 @@ var $=function(id){return document.getElementById(id)};
 var FB={apiKey:'AIzaSyDGHkIckKICrQ9XQ894Gu85-rv5UyY-0Bo',authDomain:'foco-231dd.firebaseapp.com',databaseURL:'https://foco-231dd-default-rtdb.firebaseio.com',projectId:'foco-231dd',appId:'1:806224852829:web:40572683b3373945111ab4'};
 var MANTENE='Mantené 3 s para abrir', HOLD=3000, VIVA=40000, RESPUESTA=8000; // VIVA: la caja avisa cada 15 s; sin avisos por 40 s está desconectada
 var DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
-var GRADOS=105, TAPA_MS=1575, TRABA_MS=450, VUELTA=32000; // recorrido y velocidad de los servos (include/config.h del firmware: 15 ms por grado)
+var GRADOS=90, TAPA_MS=720, TRABA_MS=450, VUELTA=32000; // recorrido y velocidad de los servos (include/config.h del firmware: 50° a 140°, 8 ms por grado)
 
 /* ---------- datos ---------- */
 function p2(n){return (n<10?'0':'')+n}
@@ -622,6 +622,8 @@ function ruta(){var v=vista();
   VISTAS.forEach(function(x){$('v-'+x).classList.toggle('on',x===v)});
   document.querySelectorAll('#menu a').forEach(function(a){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   ajustes();if(M)M.medir();if(v==='actividad')actividad();window.scrollTo(0,0)}
+/* Easter egg: 5 toques seguidos en el logo, con la caja libre, y suena en la caja (orden "rick") */
+var toques=[];document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.marca'))return;var t=Date.now();toques=toques.filter(function(x){return t-x<2500});toques.push(t);if(toques.length<5)return;toques=[];if(!caja||D.st.phase!=='libre'){aviso('Probá con la caja libre');return}enviar('rick');aviso('Never gonna give you up','Mirá la pantalla de la caja.')});
 var tT;function aviso(t,det,tipo){var el=$('toast'),c='toast'+(tipo?' '+tipo:'');el.textContent='';
   if(det){var b=document.createElement('b');b.textContent=t;el.append(b,det)}else el.textContent=t;
   el.className=c+' on';clearTimeout(tT);tT=setTimeout(function(){el.className=c},det?6000:2600)}
